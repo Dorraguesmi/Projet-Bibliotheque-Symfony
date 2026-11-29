@@ -2,6 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\Auteur;
+use App\Entity\Categorie;
+use App\Entity\Editeur;
 use App\Entity\Livre;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -99,5 +102,38 @@ class LivreRepository extends ServiceEntityRepository
             ->orderBy('l.prix', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+    /**
+     * Recherche des livres. Tous les critères sont facultatifs.
+     * (le formulaire de filtres sera ajouté à l'étape 3)
+     *
+     * @return Livre[]
+     */
+    public function rechercher(
+        ?Categorie $categorie = null,
+        ?Auteur $auteur = null,
+        ?Editeur $editeur = null,
+        ?string $motCle = null
+    ): array {
+        $qb = $this->createQueryBuilder('l')
+            ->leftJoin('l.categorie', 'c')->addSelect('c')
+            ->leftJoin('l.editeur', 'e')->addSelect('e')
+            ->leftJoin('l.auteurs', 'a')->addSelect('a')
+            ->orderBy('l.titre', 'ASC');
+
+        if ($categorie) {
+            $qb->andWhere('l.categorie = :categorie')->setParameter('categorie', $categorie);
+        }
+        if ($editeur) {
+            $qb->andWhere('l.editeur = :editeur')->setParameter('editeur', $editeur);
+        }
+        if ($auteur) {
+            $qb->andWhere(':auteur MEMBER OF l.auteurs')->setParameter('auteur', $auteur);
+        }
+        if ($motCle) {
+            $qb->andWhere('l.titre LIKE :mot')->setParameter('mot', '%' . $motCle . '%');
+        }
+
+        return $qb->getQuery()->getResult();
     }
 }

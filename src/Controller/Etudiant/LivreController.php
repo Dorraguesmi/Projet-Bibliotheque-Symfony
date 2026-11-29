@@ -2,6 +2,8 @@
 
 namespace App\Controller\Etudiant;
 
+use App\Repository\LivreRepository;
+use App\Service\ReservationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -10,11 +12,11 @@ use Symfony\Component\Routing\Attribute\Route;
 class LivreController extends AbstractController
 {
     #[Route('/livres', name: 'etudiant_livre_index')]
-    public function index(): Response
+    public function index(LivreRepository $livreRepository, ReservationService $reservationService): Response
     {
-        return $this->render('a_faire.html.twig', [
-            'titre' => 'Catalogue des livres',
-            'partie' => 'Partie 2',
+        return $this->render('etudiant/livre/index.html.twig', [
+            'livres' => $livreRepository->rechercher(),
+            'etats' => $reservationService->livresIndisponibles(),
         ]);
     }
 }
