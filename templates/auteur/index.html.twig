@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Auteurs{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Catalogue',
+        title: 'Auteurs',
+        subtitle: auteurs|length ~ ' auteur(s) référencé(s)',
+        actions: '<a href="' ~ path('app_auteur_new') ~ '" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Nouvel auteur</a>'
+    }) }}
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Auteur</th>
+                        <th>Biographie</th>
+                        <th class="text-center">Livres</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for auteur in auteurs %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="initials {{ loop.index is odd ? '' : 'alt' }}">{{ auteur.prenom|slice(0, 1)|upper }}{{ auteur.nom|slice(0, 1)|upper }}</div>
+                                <a href="{{ path('app_auteur_show', {'id': auteur.id}) }}" class="cell-title text-decoration-none text-nowrap">{{ auteur.prenom }} {{ auteur.nom }}</a>
+                            </div>
+                        </td>
+                        <td class="text-body-secondary small">{{ auteur.biographie ? (auteur.biographie|length > 90 ? auteur.biographie|slice(0, 90) ~ '…' : auteur.biographie) : '—' }}</td>
+                        <td class="text-center"><span class="chip">{{ auteur.livres|length }}</span></td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('app_auteur_show', {'id': auteur.id}) }}" class="btn btn-light btn-icon" title="Voir"><i class="far fa-eye"></i></a>
+                            <a href="{{ path('app_auteur_edit', {'id': auteur.id}) }}" class="btn btn-light btn-icon" title="Modifier"><i class="fas fa-pen"></i></a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4"><div class="empty-state"><i class="fas fa-feather-pointed d-block"></i>Aucun auteur pour le moment.</div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

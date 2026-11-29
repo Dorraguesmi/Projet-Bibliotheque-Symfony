@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ livre.titre }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Livre #' ~ livre.id,
+        title: livre.titre,
+        subtitle: livre.auteurs|map(a => a.prenom ~ ' ' ~ a.nom)|join(', ') ?: 'Auteur inconnu',
+        actions: '<a href="' ~ path('app_livre_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour</a>'
+               ~ '<a href="' ~ path('app_livre_edit', {'id': livre.id}) ~ '" class="btn btn-primary"><i class="fas fa-pen me-1"></i> Modifier</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="hero-card h-100 text-center">
+                <div class="book-spine mx-auto mb-3" style="width: 90px; height: 124px; font-size: 1.8rem;"><i class="fas fa-book"></i></div>
+                <div class="font-display fs-4 mb-1">{{ livre.prix|number_format(3, ',', ' ') }} TND</div>
+                <div class="text-muted-light small mb-3">Prix unitaire</div>
+                <span class="chip {{ livre.nbExemplaires > 0 ? 'chip-success' : 'chip-warning' }}">
+                    {{ livre.nbExemplaires }} exemplaire(s) disponible(s)
+                </span>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <dl class="row detail-list">
+                        <div class="col-sm-6"><dt>ISBN</dt><dd>{{ livre.isbn }}</dd></div>
+                        <div class="col-sm-6"><dt>Date d'édition</dt><dd>{{ livre.dateEdition ? livre.dateEdition|date('d/m/Y') : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Nombre de pages</dt><dd>{{ livre.nbPages }}</dd></div>
+                        <div class="col-sm-6"><dt>Catégorie</dt><dd>{% if livre.categorie %}<span class="chip chip-accent">{{ livre.categorie.designation }}</span>{% else %}—{% endif %}</dd></div>
+                        <div class="col-sm-6"><dt>Éditeur</dt><dd>{{ livre.editeur ? livre.editeur.nomEditeur : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Auteurs</dt><dd>
+                            {% for auteur in livre.auteurs %}<span class="chip me-1">{{ auteur.prenom }} {{ auteur.nom }}</span>{% else %}—{% endfor %}
+                        </dd></div>
+                        {% if livre.resume %}
+                            <div class="col-12"><dt>Résumé</dt><dd class="fw-normal">{{ livre.resume|nl2br }}</dd></div>
+                        {% endif %}
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end p-3">
+                    {{ include('livre/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

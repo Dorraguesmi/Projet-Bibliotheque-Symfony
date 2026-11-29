@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TD Interrogation de données{% endblock %}
+
+{% block body %}
+    <h1>TD Interrogation de données</h1>
+
+    <h2>Exercice 1 : findAll, findBy, findOneBy</h2>
+    <ul>
+        <li><a href="{{ path('ex1_q1') }}">Q1 - Tous les livres</a></li>
+        <li><a href="{{ path('ex1_q2') }}">Q2 - Livres de 300 pages</a></li>
+        <li><a href="{{ path('ex1_q3') }}">Q3 - 300 pages et 70 DT</a></li>
+        <li><a href="{{ path('ex1_q4') }}">Q4 - 300 pages, 70 DT, titre décroissant</a></li>
+        <li><a href="{{ path('ex1_q5') }}">Q5 - Livre ISBN 9783161484100</a></li>
+        <li><a href="{{ path('ex1_q6') }}">Q6 - Type de isbn</a></li>
+        <li><a href="{{ path('ex1_q7') }}">Q7 - Exemple de datetime</a></li>
+        <li><a href="{{ path('ex1_q8') }}">Q8 - Éditeur du livre 9783161484100</a></li>
+        <li><a href="{{ path('ex1_q9') }}">Q9 - Éditeur des livres de Richard Stallman</a></li>
+    </ul>
+
+    <h2>Exercice 2 : constructeur de requêtes (x = 50, y = 300)</h2>
+    <ul>
+        <li><a href="{{ path('ex2_q1', {x: 50}) }}">Q1 - findByPrixSup</a></li>
+        <li><a href="{{ path('ex2_q2', {x: 50, y: 300}) }}">Q2 - findByPrixPages</a></li>
+        <li><a href="{{ path('ex2_q3', {x: 50, y: 300}) }}">Q3 - findByPrixPages10</a></li>
+        <li><a href="{{ path('ex2_q4', {x: 50, y: 300}) }}">Q4 - findByPrixPagesTrie</a></li>
+        <li><a href="{{ path('ex2_q5', {x: 50, y: 300}) }}">Q5 - findByPrixPages10Trie</a></li>
+        <li>Q6 - Identique à Q4</li>
+        <li><a href="{{ path('ex2_q7', {x: 50, y: 300}) }}">Q7 - findByPrixPagesAuteurTrie</a></li>
+    </ul>
+
+    <p>Tu peux changer x et y dans l'adresse, par exemple <code>/td/ex2/q2/30/500</code>.</p>
+{% endblock %}

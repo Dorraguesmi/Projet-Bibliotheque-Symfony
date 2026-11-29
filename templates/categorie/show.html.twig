@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ categorie.designation }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Catégorie #' ~ categorie.id,
+        title: categorie.designation,
+        actions: '<a href="' ~ path('app_categorie_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour</a>'
+               ~ '<a href="' ~ path('app_categorie_edit', {'id': categorie.id}) ~ '" class="btn btn-primary"><i class="fas fa-pen me-1"></i> Modifier</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <dl class="detail-list">
+                        <dt>Description</dt>
+                        <dd class="fw-normal">{{ categorie.description ? categorie.description|nl2br : 'Aucune description.' }}</dd>
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end p-3">
+                    {{ include('categorie/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="fas fa-book me-2 text-primary"></i>Livres ({{ categorie.livres|length }})</div>
+                <ul class="list-group list-group-flush">
+                    {% for livre in categorie.livres %}
+                        <a href="{{ path('app_livre_show', {'id': livre.id}) }}" class="list-group-item list-group-item-action">{{ livre.titre }}</a>
+                    {% else %}
+                        <li class="list-group-item text-body-secondary small">Aucun livre dans cette catégorie.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

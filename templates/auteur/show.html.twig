@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ auteur.prenom }} {{ auteur.nom }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Auteur #' ~ auteur.id,
+        title: auteur.prenom ~ ' ' ~ auteur.nom,
+        actions: '<a href="' ~ path('app_auteur_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour</a>'
+               ~ '<a href="' ~ path('app_auteur_edit', {'id': auteur.id}) ~ '" class="btn btn-primary"><i class="fas fa-pen me-1"></i> Modifier</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="initials" style="width: 64px; height: 64px; font-size: 1.4rem;">{{ auteur.prenom|slice(0, 1)|upper }}{{ auteur.nom|slice(0, 1)|upper }}</div>
+                        <div>
+                            <div class="font-display fs-4">{{ auteur.prenom }} {{ auteur.nom }}</div>
+                            <span class="chip chip-accent">{{ auteur.livres|length }} livre(s)</span>
+                        </div>
+                    </div>
+                    <dl class="detail-list">
+                        <dt>Biographie</dt>
+                        <dd class="fw-normal">{{ auteur.biographie ? auteur.biographie|nl2br : 'Aucune biographie renseignée.' }}</dd>
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end p-3">
+                    {{ include('auteur/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="fas fa-book me-2 text-primary"></i>Ses livres</div>
+                <ul class="list-group list-group-flush">
+                    {% for livre in auteur.livres %}
+                        <a href="{{ path('app_livre_show', {'id': livre.id}) }}" class="list-group-item list-group-item-action">{{ livre.titre }}</a>
+                    {% else %}
+                        <li class="list-group-item text-body-secondary small">Aucun livre associé.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

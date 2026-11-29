@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('td_menu') }}">&larr; Retour au menu</a></p>
+
+    <h1>{{ titre }}</h1>
+
+    <p><strong>Code :</strong></p>
+    <pre>{{ code }}</pre>
+
+    <p><strong>Résultat :</strong></p>
+    <ul>
+        {% for ligne in lignes %}
+            <li>{{ ligne }}</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

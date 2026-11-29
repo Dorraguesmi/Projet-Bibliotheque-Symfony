@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ editeur.nomEditeur }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Éditeur #' ~ editeur.id,
+        title: editeur.nomEditeur,
+        actions: '<a href="' ~ path('app_editeur_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour</a>'
+               ~ '<a href="' ~ path('app_editeur_edit', {'id': editeur.id}) ~ '" class="btn btn-primary"><i class="fas fa-pen me-1"></i> Modifier</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <dl class="row detail-list">
+                        <div class="col-sm-6"><dt>Pays</dt><dd>{{ editeur.pays ?: '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Téléphone</dt><dd>{{ editeur.telephone ?: '—' }}</dd></div>
+                        <div class="col-12"><dt>Adresse</dt><dd>{{ editeur.adresse ?: '—' }}</dd></div>
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end p-3">
+                    {{ include('editeur/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="fas fa-book me-2 text-primary"></i>Livres publiés ({{ editeur.livres|length }})</div>
+                <ul class="list-group list-group-flush">
+                    {% for livre in editeur.livres %}
+                        <a href="{{ path('app_livre_show', {'id': livre.id}) }}" class="list-group-item list-group-item-action">{{ livre.titre }}</a>
+                    {% else %}
+                        <li class="list-group-item text-body-secondary small">Aucun livre publié.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

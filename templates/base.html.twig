@@ -1,24 +1,88 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
+<html lang="fr" data-bs-theme="light">
+<head>
+    {# Thème clair par défaut ; le choix de l'utilisateur est mémorisé (localStorage) #}
+    <script>
+        (function () {
+            var t = localStorage.getItem('lib-theme') === 'dark' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-bs-theme', t);
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Accueil{% endblock %} · Bibliothèque</title>
 
-        {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
-        {% endblock %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
-    </head>
-    <body>
-        {% block body %}{% endblock %}
-    </body>
+    <link href="{{ asset('bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+
+    {% block stylesheets %}{% endblock %}
+</head>
+
+<body>
+{% block layout %}
+    <div class="app-shell">
+        {{ include('partials/_sidebar.html.twig') }}
+
+        <div class="app-main">
+            {{ include('partials/_header.html.twig', {page_title: block('title')}) }}
+
+            <main class="app-content">
+                {# Messages flash : $this->addFlash('success', '...') dans un contrôleur #}
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show d-flex align-items-center gap-2">
+                            <i class="fas {{ type == 'success' ? 'fa-circle-check' : (type in ['error', 'danger'] ? 'fa-circle-exclamation' : 'fa-circle-info') }}"></i>
+                            <span>{{ message }}</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block body %}{% endblock %}
+            </main>
+
+            {{ include('partials/_footer.html.twig') }}
+        </div>
+    </div>
+{% endblock %}
+
+    <script src="{{ asset('bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var toggles = document.querySelectorAll('[data-theme-toggle]');
+            function sync() {
+                var dark = root.getAttribute('data-bs-theme') === 'dark';
+                toggles.forEach(function (b) {
+                    b.setAttribute('aria-checked', dark ? 'true' : 'false');
+                    b.title = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+                });
+            }
+            toggles.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                    root.classList.add('theme-anim');
+                    root.setAttribute('data-bs-theme', next);
+                    localStorage.setItem('lib-theme', next);
+                    sync();
+                    setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
+                });
+            });
+            sync();
+
+            var bar = document.querySelector('.app-topbar');
+            if (bar) {
+                var onScroll = function () { bar.classList.toggle('is-scrolled', window.scrollY > 4); };
+                window.addEventListener('scroll', onScroll, { passive: true });
+                onScroll();
+            }
+        })();
+    </script>
+    {% block javascripts %}{% endblock %}
+</body>
 </html>

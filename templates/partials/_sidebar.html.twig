@@ -1,0 +1,69 @@
+{% set route = app.request.attributes.get('_route') %}
+
+{# Lien du menu : chaque entrée a sa couleur (indigo, teal, amber, rose, sky, violet) #}
+{% macro link(name, label, icon, active, color) %}
+    <li class="nav-item">
+        <a class="nav-link {{ active ? 'active' }}" href="{{ path(name) }}" style="--nav-c: var(--c-{{ color|default('indigo') }});">
+            <span class="nav-ico"><i class="fas {{ icon }}"></i></span>
+            <span class="nav-label">{{ label }}</span>
+        </a>
+    </li>
+{% endmacro %}
+{% import _self as nav %}
+
+<aside class="app-sidebar">
+    <div class="offcanvas-md offcanvas-start" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+
+        <div class="sidebar-head">
+            <a class="brand" href="{{ path('app_home') }}" id="sidebarMenuLabel">
+                <span class="brand-mark"><i class="fas fa-book-bookmark"></i></span>
+                <span>
+                    <span class="brand-name d-block">Bibliothèque</span>
+                    <span class="brand-sub">Gestion &amp; prêts</span>
+                </span>
+            </a>
+            <button type="button" class="btn-close d-md-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#sidebarMenu" aria-label="Fermer"></button>
+        </div>
+
+        <nav class="sidebar-body">
+
+            {# ---------- Menu AGENT ---------- #}
+            {% if is_granted('ROLE_AGENT') %}
+                <div class="nav-section">Général</div>
+                <ul class="nav flex-column">
+                    {{ nav.link('admin_dashboard', 'Tableau de bord', 'fa-chart-pie', route == 'admin_dashboard', 'indigo') }}
+                </ul>
+
+                <div class="nav-section">Catalogue</div>
+                <ul class="nav flex-column">
+                    {{ nav.link('app_livre_index', 'Livres', 'fa-book', route starts with 'app_livre', 'sky') }}
+                    {{ nav.link('app_auteur_index', 'Auteurs', 'fa-feather-pointed', route starts with 'app_auteur', 'violet') }}
+                    {{ nav.link('app_editeur_index', 'Éditeurs', 'fa-building', route starts with 'app_editeur', 'amber') }}
+                    {{ nav.link('app_categorie_index', 'Catégories', 'fa-layer-group', route starts with 'app_categorie', 'teal') }}
+                </ul>
+            {% endif %}
+
+            {# ---------- Menu ÉTUDIANT ---------- #}
+            {% if is_granted('ROLE_ETUDIANT') %}
+                <div class="nav-section">Espace étudiant</div>
+                <ul class="nav flex-column">
+                    {{ nav.link('etudiant_livre_index', 'Catalogue', 'fa-book-open', route == 'etudiant_livre_index', 'sky') }}
+                    {{ nav.link('etudiant_reservation_index', 'Mes réservations', 'fa-bookmark', route starts with 'etudiant_reservation', 'rose') }}
+                    {{ nav.link('assistant_index', 'Assistant IA', 'fa-wand-magic-sparkles', route == 'assistant_index', 'violet') }}
+                </ul>
+            {% endif %}
+
+            {% if not app.user %}
+                <div class="nav-section">Bienvenue</div>
+                <ul class="nav flex-column">
+                    {{ nav.link('app_login', 'Connexion', 'fa-right-to-bracket', route == 'app_login', 'indigo') }}
+                </ul>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-foot">
+            <span class="dot"></span> Mini-projet Symfony · {{ 'now'|date('Y') }}
+        </div>
+    </div>
+</aside>

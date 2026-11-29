@@ -1,0 +1,14 @@
+{#
+    En-tête de page réutilisable.
+    Paramètres : eyebrow, title, subtitle (optionnels), actions (HTML brut, optionnel)
+#}
+<div class="page-header">
+    <div>
+        {% if eyebrow is defined and eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}
+        <h1>{{ title }}</h1>
+        {% if subtitle is defined and subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if actions is defined and actions %}
+        <div class="d-flex gap-2 flex-wrap">{{ actions|raw }}</div>
+    {% endif %}
+</div>

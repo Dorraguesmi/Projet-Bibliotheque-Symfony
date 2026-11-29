@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('td_menu') }}">&larr; Retour au menu</a></p>
+
+    <h1>{{ titre }}</h1>
+
+    <p><strong>Code :</strong></p>
+    <pre>{{ code }}</pre>
+
+    <p>{{ livres|length }} livre(s) trouvé(s)</p>
+
+    {% if livres is empty %}
+        <p>Aucun livre ne correspond. Ajoute des livres depuis <a href="/livre">/livre</a>.</p>
+    {% else %}
+        <table border="1" cellpadding="6">
+            <tr>
+                <th>Titre</th>
+                <th>Prix</th>
+                <th>Pages</th>
+                <th>Date d'édition</th>
+                <th>ISBN</th>
+                <th>Éditeur</th>
+                <th>Catégorie</th>
+                <th>Auteurs</th>
+            </tr>
+            {% for livre in livres %}
+                <tr>
+                    <td>{{ livre.titre }}</td>
+                    <td>{{ livre.prix }} DT</td>
+                    <td>{{ livre.nbPages }}</td>
+                    <td>{{ livre.dateEdition ? livre.dateEdition|date('d/m/Y H:i') : '' }}</td>
+                    <td>{{ livre.isbn }}</td>
+                    <td>{{ livre.editeur ? livre.editeur.nomEditeur : '' }}</td>
+                    <td>{{ livre.categorie ? livre.categorie.designation : '' }}</td>
+                    <td>
+                        {% for auteur in livre.auteurs %}
+                            {{ auteur.prenom }} {{ auteur.nom }}{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+{% endblock %}

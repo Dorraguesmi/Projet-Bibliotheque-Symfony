@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block layout %}
+<div class="auth-shell">
+    <div class="auth-visual d-flex">
+        <a class="brand p-0" href="{{ path('app_home') }}">
+            <span class="brand-mark"><i class="fas fa-book-bookmark"></i></span>
+            <span>
+                <span class="brand-name d-block">Bibliothèque</span>
+                <span class="brand-sub">Gestion &amp; prêts</span>
+            </span>
+        </a>
+
+        <div>
+            <h2 class="mb-3">Chaque livre a <em>son lecteur</em>.<br>Gérez-les en toute simplicité.</h2>
+            <p class="text-white-50 mb-4" style="max-width: 26rem;">
+                Catalogue, auteurs, éditeurs, réservations et emprunts — tout l'univers de la bibliothèque réuni dans un seul espace.
+            </p>
+            <div class="auth-stats">
+                <div><strong><i class="fas fa-book-open"></i></strong>Catalogue</div>
+                <div><strong><i class="fas fa-bookmark"></i></strong>Réservations</div>
+                <div><strong><i class="fas fa-wand-magic-sparkles"></i></strong>Assistant IA</div>
+            </div>
+            <div class="shelf" aria-hidden="true">
+                {% for h in [120, 150, 100, 165, 135, 110, 155, 125, 145, 95] %}
+                    {% set colors = ['#fbbf24', '#fb7185', '#38bdf8', '#f5f3ff', '#2dd4bf', '#a78bfa', '#fde68a'] %}
+                    <span style="height: {{ h }}px; background: {{ colors[loop.index0 % colors|length] }};"></span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <small class="text-white-50">&copy; {{ 'now'|date('Y') }} Mini-projet Symfony</small>
+    </div>
+
+    <div class="auth-form-wrap">
+        <button type="button" class="theme-switch auth-corner" data-theme-toggle role="switch" aria-checked="false" aria-label="Mode sombre">
+            <span class="theme-switch-track">
+                <i class="fas fa-sun"></i><i class="fas fa-moon"></i>
+                <span class="theme-switch-thumb"></span>
+            </span>
+        </button>
+        <div class="auth-form">
+            <div class="d-lg-none mb-4">
+                <span class="brand-mark d-inline-grid"><i class="fas fa-book-bookmark"></i></span>
+            </div>
+            <div class="page-header mb-4">
+                <div>
+                    <div class="eyebrow">Espace membre</div>
+                    <h1>Bon retour parmi nous</h1>
+                    <p>Connectez-vous pour accéder à votre espace.</p>
+                </div>
+            </div>
+
+            {% if error %}
+                <div class="alert alert-danger d-flex align-items-center gap-2">
+                    <i class="fas fa-circle-exclamation"></i>
+                    {{ error.messageKey|trans(error.messageData, 'security') }}
+                </div>
+            {% endif %}
+
+            <form method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Adresse e-mail</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="far fa-envelope"></i></span>
+                        <input type="email" name="_username" id="username" class="form-control"
+                               value="{{ last_username }}" autocomplete="email" placeholder="nom@exemple.com" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Mot de passe</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input type="password" name="_password" id="password" class="form-control"
+                               autocomplete="current-password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                <button class="btn btn-primary btn-lg w-100" type="submit">
+                    Se connecter <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

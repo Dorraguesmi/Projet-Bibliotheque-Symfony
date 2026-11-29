@@ -1,0 +1,45 @@
+<header class="app-topbar">
+    {# Bouton du menu sur petit écran #}
+    <button class="btn btn-light btn-icon d-md-none" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu"
+            aria-controls="sidebarMenu" aria-label="Ouvrir le menu">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    {# Fil d'Ariane #}
+    <nav class="crumbs" aria-label="Fil d'Ariane">
+        <a href="{{ path('app_home') }}" class="text-reset text-decoration-none"><i class="fas fa-house"></i></a>
+        <i class="fas fa-chevron-right sep"></i>
+        <span class="current">{{ page_title|default('Accueil') }}</span>
+    </nav>
+
+    <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="topbar-pill d-none d-lg-inline-flex">
+            <i class="far fa-calendar"></i>{{ 'now'|date('d/m/Y') }}
+        </span>
+
+        <button type="button" class="theme-switch" data-theme-toggle role="switch" aria-checked="false" aria-label="Mode sombre">
+            <span class="theme-switch-track">
+                <i class="fas fa-sun"></i><i class="fas fa-moon"></i>
+                <span class="theme-switch-thumb"></span>
+            </span>
+        </button>
+
+        {% if app.user %}
+            <div class="user-chip">
+                <div class="avatar">{{ app.user.nom|default('?')|slice(0, 1)|upper }}</div>
+                <div class="d-none d-sm-block lh-sm">
+                    <div class="fw-semibold small">{{ app.user.nom }}</div>
+                    <span class="role-badge">{{ is_granted('ROLE_AGENT') ? 'Agent' : 'Étudiant' }}</span>
+                </div>
+            </div>
+            <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-icon" title="Déconnexion" aria-label="Déconnexion">
+                <i class="fas fa-right-from-bracket"></i>
+            </a>
+        {% else %}
+            <a href="{{ path('app_login') }}" class="btn btn-sm btn-primary">
+                <i class="fas fa-right-to-bracket me-1"></i>Connexion
+            </a>
+        {% endif %}
+    </div>
+</header>

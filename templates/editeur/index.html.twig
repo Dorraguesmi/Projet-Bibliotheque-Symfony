@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Éditeurs{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Catalogue',
+        title: 'Éditeurs',
+        subtitle: editeurs|length ~ ' maison(s) d\'édition',
+        actions: '<a href="' ~ path('app_editeur_new') ~ '" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Nouvel éditeur</a>'
+    }) }}
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Éditeur</th>
+                        <th>Pays</th>
+                        <th>Adresse</th>
+                        <th>Téléphone</th>
+                        <th class="text-center">Livres</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for editeur in editeurs %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="initials alt"><i class="fas fa-building"></i></div>
+                                <a href="{{ path('app_editeur_show', {'id': editeur.id}) }}" class="cell-title text-decoration-none">{{ editeur.nomEditeur }}</a>
+                            </div>
+                        </td>
+                        <td>{% if editeur.pays %}<span class="chip"><i class="fas fa-earth-africa"></i>{{ editeur.pays }}</span>{% else %}—{% endif %}</td>
+                        <td class="small text-body-secondary">{{ editeur.adresse ?: '—' }}</td>
+                        <td class="text-nowrap">{{ editeur.telephone ?: '—' }}</td>
+                        <td class="text-center"><span class="chip">{{ editeur.livres|length }}</span></td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('app_editeur_show', {'id': editeur.id}) }}" class="btn btn-light btn-icon" title="Voir"><i class="far fa-eye"></i></a>
+                            <a href="{{ path('app_editeur_edit', {'id': editeur.id}) }}" class="btn btn-light btn-icon" title="Modifier"><i class="fas fa-pen"></i></a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6"><div class="empty-state"><i class="fas fa-building d-block"></i>Aucun éditeur pour le moment.</div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

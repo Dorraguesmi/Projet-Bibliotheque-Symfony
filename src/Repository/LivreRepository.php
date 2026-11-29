@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\Livre;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<Livre>
+ */
+class LivreRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Livre::class);
+    }
+
+    // =========================================================
+    // EXERCICE 2 : constructeur de requêtes (QueryBuilder)
+    // 'l' est un alias qui représente l'entité Livre
+    // =========================================================
+
+    // Question 1 : livres dont le prix est supérieur à x
+    public function findByPrixSup($x)
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.prix > :x')
+            ->setParameter('x', $x)
+            ->getQuery()
+            ->getResult();
+    }
+
+    // Question 2 : prix > x ET nombre de pages < y
+    public function findByPrixPages($x, $y)
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.prix > :x')
+            ->andWhere('l.nbPages < :y')
+            ->setParameter('x', $x)
+            ->setParameter('y', $y)
+            ->getQuery()
+            ->getResult();
+    }
+
+    // Question 3 : les 10 premiers livres
+    public function findByPrixPages10($x, $y)
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.prix > :x')
+            ->andWhere('l.nbPages < :y')
+            ->setParameter('x', $x)
+            ->setParameter('y', $y)
+            ->setMaxResults(10)
+            ->getQuery()
+            ->getResult();
+    }
+
+    // Question 4 (et question 6, identique) : triés par prix décroissant
+    public function findByPrixPagesTrie($x, $y)
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.prix > :x')
+            ->andWhere('l.nbPages < :y')
+            ->setParameter('x', $x)
+            ->setParameter('y', $y)
+            ->orderBy('l.prix', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    // Question 5 : les 10 premiers, triés par prix décroissant
+    public function findByPrixPages10Trie($x, $y)
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.prix > :x')
+            ->andWhere('l.nbPages < :y')
+            ->setParameter('x', $x)
+            ->setParameter('y', $y)
+            ->orderBy('l.prix', 'DESC')
+            ->setMaxResults(10)
+            ->getQuery()
+            ->getResult();
+    }
+
+    // Question 7 : écrits par Fabien Potencier (jointure avec Auteur)
+    public function findByPrixPagesAuteurTrie($x, $y)
+    {
+        return $this->createQueryBuilder('l')
+            ->innerJoin('l.auteurs', 'a')
+            ->where('l.prix > :x')
+            ->andWhere('l.nbPages < :y')
+            ->andWhere('a.prenom = :prenom')
+            ->andWhere('a.nom = :nom')
+            ->setParameter('x', $x)
+            ->setParameter('y', $y)
+            ->setParameter('prenom', 'Fabien')
+            ->setParameter('nom', 'Potencier')
+            ->orderBy('l.prix', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+}

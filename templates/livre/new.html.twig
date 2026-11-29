@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau : Livre{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Livre',
+        title: "Ajouter le livre",
+        subtitle: 'Renseignez les informations ci-dessous.',
+        actions: '<a href="' ~ path('app_livre_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour à la liste</a>'
+    }) }}
+
+    <div class="card" style="max-width: 860px;">
+        {{ include('livre/_form.html.twig') }}
+    </div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {eyebrow: partie, title: titre}) }}
+
+    <div class="hero-card d-flex flex-column flex-md-row align-items-md-center gap-4">
+        <div class="brand-mark flex-shrink-0" style="width: 64px; height: 64px; font-size: 1.6rem;">
+            <i class="fas fa-person-digging"></i>
+        </div>
+        <div>
+            <h2 class="h4 mb-1">Page en construction</h2>
+            <p class="text-muted-light mb-0">Cette fonctionnalité fait partie de la {{ partie|lower }} du mini-projet et sera bientôt disponible.</p>
+        </div>
+    </div>
+{% endblock %}
