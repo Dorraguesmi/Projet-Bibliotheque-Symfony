@@ -6,6 +6,7 @@ use App\Entity\Livre;
 use App\Entity\Reservation;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Types\Types;
 
 class ReservationService
 {
@@ -104,5 +105,24 @@ class ReservationService
 
         $reservation->setStatut(Reservation::ANNULEE);
         $this->em->flush();
+    }
+    /**
+     * Annule les réservations EN_ATTENTE de plus de 24 h.
+     *
+     * @return int nombre de réservations annulées
+     */
+    public function expirerReservations(): int
+    {
+        $limite = new \DateTimeImmutable('-24 hours');
+
+        return (int) $this->em->createQuery(
+            'UPDATE App\Entity\Reservation r
+             SET r.statut = :annulee
+             WHERE r.statut = :attente AND r.dateReservation < :limite'
+        )
+            ->setParameter('annulee', Reservation::ANNULEE)
+            ->setParameter('attente', Reservation::EN_ATTENTE)
+            ->setParameter('limite', $limite, Types::DATETIME_IMMUTABLE)
+            ->execute();
     }
 }
