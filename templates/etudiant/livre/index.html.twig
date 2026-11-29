@@ -7,6 +7,24 @@
         <h1 class="h3 mb-0"><i class="fas fa-book-open me-2"></i>Catalogue des livres</h1>
         <span class="badge text-bg-primary">{{ livres|length }} livres</span>
     </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(form, {attr: {class: 'row g-3 align-items-end'}}) }}
+                <div class="col-md-3">{{ form_row(form.motCle) }}</div>
+                <div class="col-md-3">{{ form_row(form.categorie) }}</div>
+                <div class="col-md-2">{{ form_row(form.auteur) }}</div>
+                <div class="col-md-2">{{ form_row(form.editeur) }}</div>
+                <div class="col-md-2 mb-3 d-flex gap-2">
+                    {{ form_widget(form.filtrer, {attr: {class: 'btn btn-primary flex-fill'}}) }}
+                    {% if filtre_actif %}
+                        <a href="{{ path('etudiant_livre_index') }}" class="btn btn-outline-secondary" title="Réinitialiser">
+                            <i class="fas fa-xmark"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            {{ form_end(form, {render_rest: false}) }}
+        </div>
+    </div>
 
     <div class="card">
         <div class="table-responsive">
