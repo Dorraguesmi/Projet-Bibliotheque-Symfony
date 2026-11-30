@@ -1,0 +1,159 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Assistant IA{% endblock %}
+
+{% block stylesheets %}
+<style>
+    .chat-zone { height: 60vh; overflow-y: auto; background: #f6f8fb; }
+    .bulle { max-width: 80%; border-radius: 1rem; padding: .75rem 1rem; line-height: 1.5; }
+    .bulle-user { background: #0d6efd; color: #fff; border-bottom-right-radius: .25rem; }
+    .bulle-ia { background: #fff; border: 1px solid #e3e6ea; border-bottom-left-radius: .25rem; }
+    .avatar-ia {
+        width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #6f42c1, #0d6efd); color: #fff;
+    }
+    .carte-livre { border-left: 4px solid #6f42c1; }
+    .suggestion { border-radius: 2rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-robot me-2 text-primary"></i>Assistant IA</h1>
+        <p class="text-muted mb-0">Décrivez ce que vous cherchez : je vous propose des livres du catalogue.</p>
+    </div>
+
+    {% if historique is not empty %}
+        <form method="post" action="{{ path('assistant_reset') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant_reset') }}">
+            <button class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-rotate-left me-1"></i>Nouvelle conversation
+            </button>
+        </form>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body chat-zone" id="chat">
+
+        {# Message d'accueil #}
+        {% if historique is empty %}
+            <div class="d-flex gap-2 mb-3">
+                <div class="avatar-ia"><i class="fas fa-robot"></i></div>
+                <div class="bulle bulle-ia">
+                    Bonjour {{ app.user.nom }} ! Je connais tout le catalogue de la bibliothèque.
+                    Dites-moi un thème, un auteur ou ce que vous voulez apprendre.
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 ms-5">
+                {% for suggestion in [
+                    'Je débute en développement web, que me conseilles-tu ?',
+                    'Quels livres avez-vous sur les bases de données ?',
+                    'Quelles catégories de livres avez-vous ?',
+                    'Comment fonctionne la réservation ?'
+                ] %}
+                    <button type="button" class="btn btn-outline-primary btn-sm suggestion" data-question="{{ suggestion }}">
+                        {{ suggestion }}
+                    </button>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {# Conversation #}
+        {% for message in historique %}
+            {% if message.role == 'user' %}
+                <div class="d-flex justify-content-end mb-3">
+                    <div class="bulle bulle-user">{{ message.content|nl2br }}</div>
+                </div>
+            {% else %}
+                <div class="d-flex gap-2 mb-3">
+                    <div class="avatar-ia"><i class="fas fa-robot"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="bulle bulle-ia">{{ message.content|nl2br }}</div>
+
+                        {# Cartes des livres recommandés #}
+                        {% if message.livres|default([]) is not empty %}
+                            <div class="row g-2 mt-1">
+                                {% for livre in message.livres %}
+                                    <div class="col-md-6 col-xl-4">
+                                        <div class="card carte-livre h-100 shadow-sm">
+                                            <div class="card-body p-3">
+                                                <h6 class="mb-1">{{ livre.titre }}</h6>
+                                                <div class="small text-muted mb-2">
+                                                    {{ livre.auteurs }}{% if livre.annee %} · {{ livre.annee }}{% endif %}
+                                                </div>
+
+                                                {% if livre.categorie %}
+                                                    <span class="badge bg-light text-dark border">{{ livre.categorie }}</span>
+                                                {% endif %}
+                                                {% if livre.disponible %}
+                                                    <span class="badge bg-success">Disponible</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">{{ livre.statut|capitalize }}</span>
+                                                {% endif %}
+
+                                                <div class="mt-2">
+                                                    {% if livre.disponible %}
+                                                        <a href="{{ path('etudiant_reservation_new', {id: livre.id}) }}" class="btn btn-sm btn-primary">
+                                                            <i class="fas fa-bookmark me-1"></i>Réserver
+                                                        </a>
+                                                    {% else %}
+                                                        <button class="btn btn-sm btn-outline-secondary" disabled>Indisponible</button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {# Formulaire #}
+    <div class="card-footer bg-white">
+        <form method="post" id="form-assistant" class="d-flex gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <input type="text" name="question" id="question" class="form-control"
+                   placeholder="Ex : je cherche un livre pour apprendre les réseaux"
+                   maxlength="500" required autocomplete="off" autofocus>
+            <button class="btn btn-primary" id="btn-envoyer">
+                <i class="fas fa-paper-plane"></i><span class="d-none d-sm-inline ms-1">Envoyer</span>
+            </button>
+        </form>
+        <div id="attente" class="small text-muted mt-2 d-none">
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            L'assistant réfléchit… Avec un modèle local, cela peut prendre jusqu'à une minute.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    // Afficher le dernier message
+    const chat = document.getElementById('chat');
+    chat.scrollTop = chat.scrollHeight;
+
+    // Les suggestions remplissent le champ
+    document.querySelectorAll('.suggestion').forEach(function (bouton) {
+        bouton.addEventListener('click', function () {
+            const champ = document.getElementById('question');
+            champ.value = bouton.dataset.question;
+            champ.focus();
+        });
+    });
+
+    // Indicateur d'attente pendant que l'IA répond
+    document.getElementById('form-assistant').addEventListener('submit', function () {
+        document.getElementById('btn-envoyer').disabled = true;
+        document.getElementById('attente').classList.remove('d-none');
+    });
+</script>
+{% endblock %}
