@@ -6,16 +6,34 @@ use App\Entity\Auteur;
 use App\Entity\Livre;
 
 /**
- * Garde en mémoire, le temps d'une question, les livres trouvés par les outils.
+ * Garde en mémoire, le temps d'une question :
+ * - les livres trouvés par les outils (pour afficher les cartes « Réserver ») ;
+ * - le nombre d'appels d'outils (pour vérifier que l'IA a bien consulté le catalogue).
  */
 final class CollecteurRecommandations
 {
     /** @var array<int, array<string, mixed>> fiches indexées par id du livre */
     private array $fiches = [];
 
+    private int $appelsOutils = 0;
+
     public function vider(): void
     {
         $this->fiches = [];
+        $this->appelsOutils = 0;
+    }
+
+    /**
+     * Appelé au début de chaque outil.
+     */
+    public function noterAppel(): void
+    {
+        $this->appelsOutils++;
+    }
+
+    public function nombreAppels(): int
+    {
+        return $this->appelsOutils;
     }
 
     /**

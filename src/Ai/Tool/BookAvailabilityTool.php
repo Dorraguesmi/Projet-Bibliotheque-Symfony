@@ -26,6 +26,8 @@ final class BookAvailabilityTool
      */
     public function __invoke(?int $livreId = null, ?string $titre = null): array
     {
+        $this->collecteur->noterAppel();
+
         $livre = $livreId ? $this->livres->find($livreId) : null;
 
         if ($livre === null && $titre) {

@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tool;
 
+use App\Ai\Service\CollecteurRecommandations;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 
 #[AsTool(
@@ -10,8 +11,15 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 )]
 final class BorrowRulesTool
 {
+    public function __construct(
+        private CollecteurRecommandations $collecteur,
+    ) {
+    }
+
     public function __invoke(): array
     {
+        $this->collecteur->noterAppel();
+
         return [
             'reservation_obligatoire' => "Un livre doit d'abord être réservé en ligne par l'étudiant. Un livre non réservé ne peut pas être emprunté.",
             'delai_24h' => "La réservation est annulée automatiquement si le livre n'est pas emprunté au guichet dans les 24 heures.",

@@ -34,6 +34,8 @@ final class SearchBooksTool
         ?string $editeur = null,
         int $limite = 5,
     ): array {
+        $this->collecteur->noterAppel();
+
         $qb = $this->livres->createQueryBuilder('l')
             ->leftJoin('l.categorie', 'c')
             ->leftJoin('l.editeur', 'e')

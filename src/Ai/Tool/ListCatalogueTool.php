@@ -2,6 +2,7 @@
 
 namespace App\Ai\Tool;
 
+use App\Ai\Service\CollecteurRecommandations;
 use App\Repository\AuteurRepository;
 use App\Repository\CategorieRepository;
 use App\Repository\EditeurRepository;
@@ -17,11 +18,14 @@ final class ListCatalogueTool
         private CategorieRepository $categories,
         private AuteurRepository $auteurs,
         private EditeurRepository $editeurs,
+        private CollecteurRecommandations $collecteur,
     ) {
     }
 
     public function __invoke(): array
     {
+        $this->collecteur->noterAppel();
+
         $categories = [];
         foreach ($this->categories->findBy([], ['designation' => 'ASC']) as $categorie) {
             $categories[] = [
