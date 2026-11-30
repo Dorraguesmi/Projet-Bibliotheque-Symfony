@@ -30,7 +30,7 @@ final class RecommendationAgent
     private const TEMPERATURE = 0.2;
 
     // Nombre maximum de cartes de livres affichées sous une réponse
-    private const MAX_CARTES = 10;
+    private const MAX_CARTES = 20;
 
     // Messages de politesse : réponse directe, sans appeler le modèle
     private const POLITESSE = "/^(ok|okay|d['’]?accord|merci( beaucoup)?|super|parfait|très bien|cool|bonjour|salut|bonsoir|au revoir|bye)[\s!.?]*$/iu";

@@ -14,7 +14,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 final class SearchBooksTool
 {
     // Nombre maximum de livres renvoyés par une recherche
-    private const LIMITE_MAX = 10;
+    private const LIMITE_MAX = 20;
 
     public function __construct(
         private LivreRepository $livres,
@@ -28,14 +28,14 @@ final class SearchBooksTool
      * @param string|null $categorie Nom ou partie du nom de la catégorie (ex : "Bases de données")
      * @param string|null $auteur    Nom ou prénom de l'auteur
      * @param string|null $editeur   Nom de l'éditeur
-     * @param int         $limite    Nombre maximum de livres à renvoyer, entre 1 et 10
+     * @param int         $limite    Nombre maximum de livres à renvoyer, entre 1 et 20
      */
     public function __invoke(
         ?string $motCle = null,
         ?string $categorie = null,
         ?string $auteur = null,
         ?string $editeur = null,
-        int $limite = 10,
+        int $limite = 20,
     ): array {
         $this->collecteur->noterAppel();
 

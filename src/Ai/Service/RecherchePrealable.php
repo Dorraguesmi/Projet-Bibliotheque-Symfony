@@ -15,7 +15,7 @@ use App\Repository\EditeurRepository;
 final class RecherchePrealable
 {
     // Nombre maximum de livres renvoyés par la recherche préalable
-    private const LIMITE = 10;
+    private const LIMITE = 20;
 
     public function __construct(
         private AuteurRepository $auteurs,
