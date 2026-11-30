@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr" data-bs-theme="light">
 <head>
-    {# Thème clair par défaut ; le choix de l'utilisateur est mémorisé (localStorage) #}
+    {# Thème : choix mémorisé (localStorage), sinon préférence du système #}
     <script>
         (function () {
-            var t = localStorage.getItem('lib-theme') === 'dark' ? 'dark' : 'light';
+            var saved = localStorage.getItem('lib-theme');
+            var t = saved === 'dark' || saved === 'light' ? saved
+                : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             document.documentElement.setAttribute('data-bs-theme', t);
         })();
     </script>
