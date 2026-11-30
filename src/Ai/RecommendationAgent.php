@@ -17,6 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Fiabilité :
  * - recherche préalable : si la question cite un auteur, une catégorie ou un éditeur,
  *   le code cherche lui-même les livres et les donne au modèle (principe du RAG) ;
+ * - « le premier », « le dernier »… : le code retrouve le livre dans la réponse précédente ;
  * - une réponse donnée sans consulter le catalogue n'est jamais affichée ;
  * - les titres légèrement déformés par le modèle sont remplacés par les vrais titres ;
  * - le résumé final (disponibles / indisponibles) est calculé par le code, pas par le modèle.
@@ -46,14 +47,22 @@ final class RecommendationAgent
     private const REPONSE_SANS_CATALOGUE = "Je ne peux répondre qu'à partir du catalogue de la bibliothèque. "
         . "Pouvez-vous reformuler votre demande en précisant un thème, une catégorie ou un auteur ?";
 
-    // Format de réponse demandé quand on fournit les résultats de la recherche préalable
-    private const FORMAT_REPONSE = "Réponds en français, en phrases naturelles, sans numéroter ta réponse. "
-        . "Commence par une courte phrase d'introduction. "
-        . "Présente ensuite TOUS les livres de la liste, sans en oublier aucun, chacun sur une ligne commençant par un tiret : "
-        . "son titre recopié exactement entre guillemets, sa catégorie et sa disponibilité (disponible, réservé ou emprunté). "
+    // Format de réponse pour une liste de livres (recherche préalable)
+    private const FORMAT_LISTE = "Réponds en français. Commence par une courte phrase d'introduction. "
+        . "Présente ensuite TOUS les livres de la liste, sans en oublier aucun, un par ligne, "
+        . "en respectant EXACTEMENT ce modèle de ligne :\n"
+        . "- \"Titre exact du livre\" : Catégorie, disponible\n"
+        . "(remplace « disponible » par « réservé » ou « emprunté » si besoin). "
+        . "N'utilise ni crochets, ni numéros, ni guillemets autour de la catégorie. "
         . "N'ajoute aucun livre qui n'est pas dans la liste. "
         . "N'écris RIEN après la liste : pas de conclusion, pas de résumé. "
         . "S'il n'y a aucun livre, dis-le honnêtement et propose une autre recherche.";
+
+    // Format de réponse pour un seul livre désigné (« le premier », « le dernier »…)
+    private const FORMAT_LIVRE = "Réponds en français, en une ou deux phrases : "
+        . "rappelle le titre exact du livre entre guillemets, puis indique s'il est disponible, réservé ou emprunté "
+        . "(avec la date indiquée dans « detail » s'il y en a une). "
+        . "Ne parle d'aucun autre livre.";
 
     public function __construct(
         #[Autowire(service: 'ai.agent.recommandation')]
@@ -81,11 +90,21 @@ final class RecommendationAgent
 
         $this->collecteur->vider();
 
-        // Recherche préalable : auteur, catégorie ou éditeur cité dans la question
+        // Recherche préalable :
+        // 1. auteur, catégorie ou éditeur cité dans la question ;
+        // 2. sinon, livre désigné par sa position (« le premier », « le dernier »…).
         $resultats = $this->recherchePrealable->rechercher($question);
-        $questionEnrichie = $resultats === null
-            ? $question
-            : $question . $this->contexteCatalogue($resultats);
+        $livreDesigne = $resultats === null
+            ? $this->recherchePrealable->livreDesigne($question, $historique)
+            : null;
+
+        if ($resultats !== null) {
+            $questionEnrichie = $question . $this->contexteListe($resultats);
+        } elseif ($livreDesigne !== null) {
+            $questionEnrichie = $question . $this->contexteLivre($livreDesigne);
+        } else {
+            $questionEnrichie = $question;
+        }
 
         // 1er essai
         $reponse = $this->appeler($questionEnrichie, $historique);
@@ -100,7 +119,7 @@ final class RecommendationAgent
             return ['reponse' => self::REPONSE_SANS_CATALOGUE, 'livres' => []];
         }
 
-        // Recherche préalable avec des livres : on remplace la fin écrite par le modèle
+        // Liste de livres : on remplace la fin écrite par le modèle
         // par un résumé calculé à partir des vraies données
         if ($resultats !== null && $resultats['nombre'] > 0) {
             $reponse = $this->couperApresLaListe($reponse) . "\n\n" . $this->resumeDisponibilite($resultats['livres']);
@@ -111,10 +130,9 @@ final class RecommendationAgent
     }
 
     /**
-     * Texte ajouté à la question : les livres trouvés par la recherche préalable
-     * et le format de réponse attendu.
+     * Texte ajouté à la question : les livres trouvés par la recherche préalable.
      */
-    private function contexteCatalogue(array $resultats): string
+    private function contexteListe(array $resultats): string
     {
         $champs = array_flip(['titre', 'auteurs', 'categorie', 'editeur', 'annee', 'statut']);
         $livres = array_map(
@@ -124,7 +142,19 @@ final class RecommendationAgent
 
         return "\n\n[Résultats du catalogue pour cette question : " . $resultats['nombre'] . " livre(s) "
             . json_encode($livres, JSON_UNESCAPED_UNICODE) . "]\n"
-            . self::FORMAT_REPONSE;
+            . self::FORMAT_LISTE;
+    }
+
+    /**
+     * Texte ajouté à la question : le livre désigné par l'étudiant et sa disponibilité réelle.
+     */
+    private function contexteLivre(array $livre): string
+    {
+        $champs = array_flip(['titre', 'auteurs', 'categorie', 'statut', 'detail']);
+
+        return "\n\n[Livre désigné par l'étudiant, d'après la réponse précédente : "
+            . json_encode(array_intersect_key($livre, $champs), JSON_UNESCAPED_UNICODE) . "]\n"
+            . self::FORMAT_LIVRE;
     }
 
     /**
