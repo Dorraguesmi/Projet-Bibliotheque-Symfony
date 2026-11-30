@@ -18,6 +18,9 @@ final class RecommendationAgent
     // Nombre de messages précédents envoyés au modèle (mémoire de la conversation)
     private const MEMOIRE = 6;
 
+    // 0.2 : réponses plus fiables, moins inventives
+    private const TEMPERATURE = 0.2;
+
     public function __construct(
         #[Autowire(service: 'ai.agent.recommandation')]
         private AgentInterface $agent,
@@ -47,8 +50,11 @@ final class RecommendationAgent
 
         $this->collecteur->vider();
 
-        // L'agent appelle lui-même les outils dont il a besoin, puis répond
-        $reponse = (string) $this->agent->call(new MessageBag(...$messages))->getContent();
+        // L'agent appelle lui-même les outils dont il a besoin, puis répond.
+        // La température est passée ici (et non dans ai.yaml) à cause du pont Ollama.
+        $reponse = (string) $this->agent->call(new MessageBag(...$messages), [
+            'temperature' => self::TEMPERATURE,
+        ])->getContent();
 
         return [
             'reponse' => trim($reponse),

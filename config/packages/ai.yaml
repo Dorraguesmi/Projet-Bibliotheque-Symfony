@@ -6,10 +6,7 @@ ai:
     agent:
         recommandation:
             platform: "ai.platform.ollama"
-            model:
-                name: "qwen2.5:3b"
-                options:
-                    temperature: 0.2 # réponses plus fiables, moins inventives
+            model: "qwen2.5:3b"
             prompt:
                 text: |
                     Tu es l'assistant de la bibliothèque de l'ISET Sfax. Tu aides les étudiants à trouver des livres du catalogue.
