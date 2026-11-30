@@ -1,0 +1,217 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Assistant IA{% endblock %}
+
+{% block body %}
+{% set actions %}
+    <span class="chip chip-success"><span class="d-none d-sm-inline">Modèle local</span><span class="d-sm-none">Local</span></span>
+    {% if historique is not empty %}
+        <form method="post" action="{{ path('assistant_reset') }}" class="m-0">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant_reset') }}">
+            <button class="btn btn-light btn-sm">
+                <i class="fas fa-rotate-left me-1"></i>Nouvelle conversation
+            </button>
+        </form>
+    {% endif %}
+{% endset %}
+{{ include('partials/_page_header.html.twig', {
+    eyebrow: 'Recommandations',
+    title: 'Assistant IA',
+    subtitle: 'Décrivez ce que vous cherchez : je vous propose des livres du catalogue.',
+    actions: actions
+}) }}
+
+<div class="card chat-card">
+    {# En-tête de la discussion #}
+    <div class="chat-head">
+        <div class="ai-avatar"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div class="lh-sm">
+            <div class="fw-semibold">Assistant de la bibliothèque</div>
+            <div class="small text-body-secondary"><span class="online-dot"></span>Connaît tout le catalogue</div>
+        </div>
+        {% if historique is not empty %}
+            <span class="ms-auto small text-body-secondary d-none d-sm-inline">
+                {{ (historique|length / 2)|round(0, 'ceil') }} échange{{ historique|length > 2 ? 's' }}
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="chat-zone" id="chat">
+
+        {# Message d'accueil #}
+        {% if historique is empty %}
+            <div class="chat-welcome">
+                <div class="ai-avatar ai-avatar-lg mx-auto mb-3"><i class="fas fa-wand-magic-sparkles"></i></div>
+                <h2 class="h5 mb-1">Bonjour {{ app.user.nom }} 👋</h2>
+                <p class="text-body-secondary mb-4">
+                    Je connais tout le catalogue de la bibliothèque.<br class="d-none d-sm-inline">
+                    Dites-moi un thème, un auteur ou ce que vous voulez apprendre.
+                </p>
+
+                <div class="suggestions">
+                    {% for s in [
+                        {icon: 'fa-code', color: 'sky', text: 'Je débute en développement web, que me conseilles-tu ?'},
+                        {icon: 'fa-database', color: 'teal', text: 'Quels livres avez-vous sur les bases de données ?'},
+                        {icon: 'fa-layer-group', color: 'amber', text: 'Quelles catégories de livres avez-vous ?'},
+                        {icon: 'fa-bookmark', color: 'rose', text: 'Comment fonctionne la réservation ?'}
+                    ] %}
+                        <button type="button" class="suggestion" data-question="{{ s.text }}" style="--s-c: var(--c-{{ s.color }});">
+                            <span class="suggestion-ico"><i class="fas {{ s.icon }}"></i></span>
+                            <span>{{ s.text }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {# Conversation #}
+        {% for message in historique %}
+            {% if message.role == 'user' %}
+                <div class="msg msg-user">
+                    <div class="bulle bulle-user">{{ message.content|nl2br }}</div>
+                    <div class="avatar">{{ app.user.nom|default('?')|slice(0, 1)|upper }}</div>
+                </div>
+            {% else %}
+                <div class="msg msg-ia">
+                    <div class="ai-avatar"><i class="fas fa-wand-magic-sparkles"></i></div>
+                    <div class="msg-body">
+                        <div class="bulle bulle-ia">{{ message.content|nl2br }}</div>
+
+                        {# Cartes des livres recommandés #}
+                        {% if message.livres|default([]) is not empty %}
+                            <div class="row g-2 mt-1">
+                                {% for livre in message.livres %}
+                                    <div class="col-md-6 col-xl-4">
+                                        <div class="book-card h-100">
+                                            <div class="d-flex gap-3">
+                                                <div class="book-spine"><i class="fas fa-book"></i></div>
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="book-title">{{ livre.titre }}</div>
+                                                    <div class="small text-body-secondary text-truncate">
+                                                        {{ livre.auteurs }}{% if livre.annee %} · {{ livre.annee }}{% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                                {% if livre.categorie %}
+                                                    <span class="chip chip-accent">{{ livre.categorie }}</span>
+                                                {% endif %}
+                                                {% if livre.disponible %}
+                                                    <span class="chip chip-success">Disponible</span>
+                                                {% else %}
+                                                    <span class="chip chip-warning">{{ livre.statut|capitalize }}</span>
+                                                {% endif %}
+                                            </div>
+
+                                            <div class="mt-auto pt-2">
+                                                {% if livre.disponible %}
+                                                    <a href="{{ path('etudiant_reservation_new', {id: livre.id}) }}" class="btn btn-sm btn-primary w-100">
+                                                        <i class="fas fa-bookmark me-1"></i>Réserver
+                                                    </a>
+                                                {% else %}
+                                                    <button class="btn btn-sm btn-light w-100" disabled>Indisponible</button>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {# Formulaire #}
+    <div class="chat-composer">
+        <form method="post" id="form-assistant">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <div class="composer-box">
+                <textarea name="question" id="question" rows="1"
+                          placeholder="Ex : je cherche un livre pour apprendre les réseaux"
+                          maxlength="500" required autocomplete="off" autofocus
+                          aria-label="Votre question"></textarea>
+                <button class="btn btn-primary composer-send" id="btn-envoyer" aria-label="Envoyer">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between small text-body-secondary mt-2 px-1">
+                <span id="attente-texte"><kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd> + <kbd>Entrée</kbd> pour un retour à la ligne</span>
+                <span id="compteur">0 / 500</span>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    (function () {
+        const chat = document.getElementById('chat');
+        const form = document.getElementById('form-assistant');
+        const champ = document.getElementById('question');
+        const bouton = document.getElementById('btn-envoyer');
+        const compteur = document.getElementById('compteur');
+
+        // Afficher le dernier message
+        chat.scrollTop = chat.scrollHeight;
+
+        // Zone de saisie : hauteur automatique + compteur
+        function ajuster() {
+            champ.style.height = 'auto';
+            champ.style.height = Math.min(champ.scrollHeight, 160) + 'px';
+            compteur.textContent = champ.value.length + ' / 500';
+        }
+        champ.addEventListener('input', ajuster);
+
+        // Entrée = envoyer, Maj + Entrée = nouvelle ligne
+        champ.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                if (champ.value.trim() !== '') form.requestSubmit();
+            }
+        });
+
+        // Les suggestions remplissent le champ
+        document.querySelectorAll('.suggestion').forEach(function (b) {
+            b.addEventListener('click', function () {
+                champ.value = b.dataset.question;
+                ajuster();
+                champ.focus();
+            });
+        });
+
+        // Pendant que l'IA répond : on affiche la question et un indicateur de saisie
+        form.addEventListener('submit', function (e) {
+            if (champ.value.trim() === '') { e.preventDefault(); return; }
+
+            const accueil = chat.querySelector('.chat-welcome');
+            if (accueil) accueil.remove();
+
+            const user = document.createElement('div');
+            user.className = 'msg msg-user';
+            const bulle = document.createElement('div');
+            bulle.className = 'bulle bulle-user';
+            bulle.textContent = champ.value.trim();
+            user.appendChild(bulle);
+            chat.appendChild(user);
+
+            const attente = document.createElement('div');
+            attente.className = 'msg msg-ia';
+            attente.innerHTML =
+                '<div class="ai-avatar"><i class="fas fa-wand-magic-sparkles"></i></div>' +
+                '<div class="bulle bulle-ia typing" aria-label="L\'assistant réfléchit"><span></span><span></span><span></span></div>';
+            chat.appendChild(attente);
+            chat.scrollTop = chat.scrollHeight;
+
+            champ.readOnly = true;
+            bouton.disabled = true;
+            bouton.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            document.getElementById('attente-texte').textContent =
+                "L'assistant réfléchit… Avec un modèle local, cela peut prendre jusqu'à une minute.";
+        });
+    })();
+</script>
+{% endblock %}
