@@ -18,7 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * - recherche préalable : si la question cite un auteur, une catégorie ou un éditeur,
  *   le code cherche lui-même les livres et les donne au modèle (principe du RAG) ;
  * - une réponse donnée sans consulter le catalogue n'est jamais affichée ;
- * - les titres légèrement déformés par le modèle sont remplacés par les vrais titres.
+ * - les titres légèrement déformés par le modèle sont remplacés par les vrais titres ;
+ * - le résumé final (disponibles / indisponibles) est calculé par le code, pas par le modèle.
  */
 final class RecommendationAgent
 {
@@ -27,6 +28,9 @@ final class RecommendationAgent
 
     // 0.2 : réponses plus fiables, moins inventives
     private const TEMPERATURE = 0.2;
+
+    // Nombre maximum de cartes de livres affichées sous une réponse
+    private const MAX_CARTES = 10;
 
     // Messages de politesse : réponse directe, sans appeler le modèle
     private const POLITESSE = "/^(ok|okay|d['’]?accord|merci( beaucoup)?|super|parfait|très bien|cool|bonjour|salut|bonsoir|au revoir|bye)[\s!.?]*$/iu";
@@ -41,6 +45,15 @@ final class RecommendationAgent
     // Réponse affichée si le modèle refuse toujours d'utiliser les outils
     private const REPONSE_SANS_CATALOGUE = "Je ne peux répondre qu'à partir du catalogue de la bibliothèque. "
         . "Pouvez-vous reformuler votre demande en précisant un thème, une catégorie ou un auteur ?";
+
+    // Format de réponse demandé quand on fournit les résultats de la recherche préalable
+    private const FORMAT_REPONSE = "Réponds en français, en phrases naturelles, sans numéroter ta réponse. "
+        . "Commence par une courte phrase d'introduction. "
+        . "Présente ensuite TOUS les livres de la liste, sans en oublier aucun, chacun sur une ligne commençant par un tiret : "
+        . "son titre recopié exactement entre guillemets, sa catégorie et sa disponibilité (disponible, réservé ou emprunté). "
+        . "N'ajoute aucun livre qui n'est pas dans la liste. "
+        . "N'écris RIEN après la liste : pas de conclusion, pas de résumé. "
+        . "S'il n'y a aucun livre, dis-le honnêtement et propose une autre recherche.";
 
     public function __construct(
         #[Autowire(service: 'ai.agent.recommandation')]
@@ -87,12 +100,19 @@ final class RecommendationAgent
             return ['reponse' => self::REPONSE_SANS_CATALOGUE, 'livres' => []];
         }
 
+        // Recherche préalable avec des livres : on remplace la fin écrite par le modèle
+        // par un résumé calculé à partir des vraies données
+        if ($resultats !== null && $resultats['nombre'] > 0) {
+            $reponse = $this->couperApresLaListe($reponse) . "\n\n" . $this->resumeDisponibilite($resultats['livres']);
+        }
+
         // Correction des titres déformés + livres cités pour les cartes
-        return $this->collecteur->analyserReponse($reponse);
+        return $this->collecteur->analyserReponse($reponse, self::MAX_CARTES);
     }
 
     /**
-     * Texte ajouté à la question : les livres trouvés par la recherche préalable.
+     * Texte ajouté à la question : les livres trouvés par la recherche préalable
+     * et le format de réponse attendu.
      */
     private function contexteCatalogue(array $resultats): string
     {
@@ -104,8 +124,58 @@ final class RecommendationAgent
 
         return "\n\n[Résultats du catalogue pour cette question : " . $resultats['nombre'] . " livre(s) "
             . json_encode($livres, JSON_UNESCAPED_UNICODE) . "]\n"
-            . "Réponds uniquement à partir de ces livres, en recopiant leurs titres exactement entre guillemets. "
-            . "S'il n'y a aucun livre, dis-le honnêtement.";
+            . self::FORMAT_REPONSE;
+    }
+
+    /**
+     * Supprime tout ce que le modèle a écrit après la dernière ligne de la liste
+     * (lignes commençant par un tiret ou une puce).
+     */
+    private function couperApresLaListe(string $reponse): string
+    {
+        $lignes = preg_split('/\R/u', $reponse);
+
+        $derniereLigneDeListe = null;
+        foreach ($lignes as $numero => $ligne) {
+            if (preg_match('/^\s*[-–—•*]\s+/u', $ligne)) {
+                $derniereLigneDeListe = $numero;
+            }
+        }
+
+        // Pas de liste trouvée : on garde la réponse telle quelle
+        if ($derniereLigneDeListe === null) {
+            return $reponse;
+        }
+
+        return rtrim(implode("\n", array_slice($lignes, 0, $derniereLigneDeListe + 1)));
+    }
+
+    /**
+     * Phrase de résumé calculée à partir des données réelles
+     * (ex : « En résumé : 5 livres disponibles et 2 indisponibles (réservés ou empruntés). »).
+     */
+    private function resumeDisponibilite(array $livres): string
+    {
+        $disponibles = count(array_filter($livres, fn (array $livre) => $livre['disponible']));
+        $indisponibles = count($livres) - $disponibles;
+
+        if ($indisponibles === 0) {
+            return $disponibles === 1
+                ? 'Ce livre est disponible : vous pouvez le réserver ci-dessous.'
+                : 'Ces ' . $disponibles . ' livres sont tous disponibles : vous pouvez les réserver ci-dessous.';
+        }
+
+        if ($disponibles === 0) {
+            return $indisponibles === 1
+                ? "Ce livre est actuellement indisponible (réservé ou emprunté)."
+                : 'Ces ' . $indisponibles . ' livres sont actuellement indisponibles (réservés ou empruntés).';
+        }
+
+        return 'En résumé : '
+            . $disponibles . ' livre' . ($disponibles > 1 ? 's' : '') . ' disponible' . ($disponibles > 1 ? 's' : '')
+            . ' et '
+            . $indisponibles . ' indisponible' . ($indisponibles > 1 ? 's' : '')
+            . ' (réservé' . ($indisponibles > 1 ? 's' : '') . ' ou emprunté' . ($indisponibles > 1 ? 's' : '') . ').';
     }
 
     /**

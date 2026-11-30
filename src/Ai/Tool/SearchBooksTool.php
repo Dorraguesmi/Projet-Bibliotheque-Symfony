@@ -13,6 +13,9 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 )]
 final class SearchBooksTool
 {
+    // Nombre maximum de livres renvoyés par une recherche
+    private const LIMITE_MAX = 10;
+
     public function __construct(
         private LivreRepository $livres,
         private DisponibiliteService $disponibilite,
@@ -25,14 +28,14 @@ final class SearchBooksTool
      * @param string|null $categorie Nom ou partie du nom de la catégorie (ex : "Bases de données")
      * @param string|null $auteur    Nom ou prénom de l'auteur
      * @param string|null $editeur   Nom de l'éditeur
-     * @param int         $limite    Nombre maximum de livres à renvoyer, entre 1 et 8
+     * @param int         $limite    Nombre maximum de livres à renvoyer, entre 1 et 10
      */
     public function __invoke(
         ?string $motCle = null,
         ?string $categorie = null,
         ?string $auteur = null,
         ?string $editeur = null,
-        int $limite = 5,
+        int $limite = 10,
     ): array {
         $this->collecteur->noterAppel();
 
@@ -42,7 +45,7 @@ final class SearchBooksTool
             ->leftJoin('l.auteurs', 'a')
             ->distinct()
             ->orderBy('l.titre', 'ASC')
-            ->setMaxResults(max(1, min(8, $limite)));
+            ->setMaxResults(max(1, min(self::LIMITE_MAX, $limite)));
 
         if ($motCle) {
             $qb->andWhere('(l.titre LIKE :motCle OR l.resume LIKE :motCle OR c.designation LIKE :motCle)')

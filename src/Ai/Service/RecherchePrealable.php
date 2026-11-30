@@ -14,6 +14,9 @@ use App\Repository\EditeurRepository;
  */
 final class RecherchePrealable
 {
+    // Nombre maximum de livres renvoyés par la recherche préalable
+    private const LIMITE = 10;
+
     public function __construct(
         private AuteurRepository $auteurs,
         private CategorieRepository $categories,
@@ -66,7 +69,7 @@ final class RecherchePrealable
             categorie: $filtres['categorie'] ?? null,
             auteur: $filtres['auteur'] ?? null,
             editeur: $filtres['editeur'] ?? null,
-            limite: 5,
+            limite: self::LIMITE,
         );
     }
 
