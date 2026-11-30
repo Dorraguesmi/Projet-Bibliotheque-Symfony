@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block layout %}
+    <div class="auth-shell">
+        <div class="auth-visual d-flex">
+            <a class="brand p-0" href="{{ path('app_home') }}">
+                <span class="brand-mark"><i class="fas fa-book-bookmark"></i></span>
+                <span>
+                    <span class="brand-name d-block">Bibliothèque</span>
+                    <span class="brand-sub">Gestion &amp; prêts</span>
+                </span>
+            </a>
+
+            <div>
+                <h2 class="mb-3">Rejoignez la bibliothèque.<br><em>Réservez en un clic.</em></h2>
+                <p class="text-white-50 mb-4" style="max-width: 26rem;">
+                    Créez votre compte étudiant pour consulter le catalogue, réserver vos livres et discuter avec l'assistant IA.
+                </p>
+                <div class="auth-stats">
+                    <div><strong><i class="fas fa-book-open"></i></strong>Catalogue</div>
+                    <div><strong><i class="fas fa-bookmark"></i></strong>Réservations</div>
+                    <div><strong><i class="fas fa-wand-magic-sparkles"></i></strong>Assistant IA</div>
+                </div>
+                <div class="shelf" aria-hidden="true">
+                    {% for h in [120, 150, 100, 165, 135, 110, 155, 125, 145, 95] %}
+                        {% set colors = ['#fbbf24', '#fb7185', '#38bdf8', '#f5f3ff', '#2dd4bf', '#a78bfa', '#fde68a'] %}
+                        <span style="height: {{ h }}px; background: {{ colors[loop.index0 % colors|length] }};"></span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <small class="text-white-50">&copy; {{ 'now'|date('Y') }} Mini-projet Symfony</small>
+        </div>
+
+        <div class="auth-form-wrap">
+            <button type="button" class="theme-switch auth-corner" data-theme-toggle role="switch" aria-checked="false" aria-label="Mode sombre">
+                <span class="theme-switch-track">
+                    <i class="fas fa-sun"></i><i class="fas fa-moon"></i>
+                    <span class="theme-switch-thumb"></span>
+                </span>
+            </button>
+            <div class="auth-form">
+                <div class="d-lg-none mb-4">
+                    <span class="brand-mark d-inline-grid"><i class="fas fa-book-bookmark"></i></span>
+                </div>
+                <div class="page-header mb-4">
+                    <div>
+                        <div class="eyebrow">Espace étudiant</div>
+                        <h1>Créer un compte</h1>
+                        <p>Inscription réservée aux étudiants.</p>
+                    </div>
+                </div>
+
+                {{ form_start(form) }}
+                    {{ form_row(form.nom) }}
+                    {{ form_row(form.email) }}
+                    {{ form_row(form.plainPassword.first) }}
+                    {{ form_row(form.plainPassword.second) }}
+
+                    <button class="btn btn-primary btn-lg w-100 mt-2" type="submit">
+                        S'inscrire <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                {{ form_end(form) }}
+
+                <p class="text-center text-muted mt-3 mb-0">
+                    Déjà un compte ? <a href="{{ path('app_login') }}">Se connecter</a>
+                </p>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue des livres{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="fas fa-book-open me-2"></i>Catalogue des livres</h1>
+        <span class="badge text-bg-primary">{{ livres|length }} livres</span>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(form, {attr: {class: 'row g-3 align-items-end'}}) }}
+                <div class="col-md-3">{{ form_row(form.motCle) }}</div>
+                <div class="col-md-3">{{ form_row(form.categorie) }}</div>
+                <div class="col-md-2">{{ form_row(form.auteur) }}</div>
+                <div class="col-md-2">{{ form_row(form.editeur) }}</div>
+                <div class="col-md-2 mb-3 d-flex gap-2">
+                    {{ form_widget(form.filtrer, {attr: {class: 'btn btn-primary flex-fill'}}) }}
+                    {% if filtre_actif %}
+                        <a href="{{ path('etudiant_livre_index') }}" class="btn btn-outline-secondary" title="Réinitialiser">
+                            <i class="fas fa-xmark"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            {{ form_end(form, {render_rest: false}) }}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Auteur(s)</th>
+                        <th>Catégorie</th>
+                        <th>Éditeur</th>
+                        <th>Disponibilité</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for livre in livres %}
+                        {% set etat = etats[livre.id] ?? 'disponible' %}
+                        <tr>
+                            <td class="fw-semibold">{{ livre.titre }}</td>
+                            <td>
+                                {% for auteur in livre.auteurs %}
+                                    {{ auteur.prenom }} {{ auteur.nom }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </td>
+                            <td>{{ livre.categorie ? livre.categorie.designation }}</td>
+                            <td>{{ livre.editeur ? livre.editeur.nomEditeur }}</td>
+                            <td>
+                                {% if etat == 'disponible' %}
+                                    <span class="badge text-bg-success">Disponible</span>
+                                {% elseif etat == 'reserve' %}
+                                    <span class="badge text-bg-warning">Réservé</span>
+                                {% else %}
+                                    <span class="badge text-bg-danger">Emprunté</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if etat == 'disponible' %}
+                                    <a href="{{ path('etudiant_reservation_new', {id: livre.id}) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-bookmark me-1"></i>Réserver
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Aucun livre trouvé.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
