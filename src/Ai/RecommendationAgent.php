@@ -3,6 +3,7 @@
 namespace App\Ai;
 
 use App\Ai\Service\CollecteurRecommandations;
+use App\Ai\Service\RecherchePrealable;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -13,8 +14,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * reçoit la question de l'étudiant, laisse le modèle appeler les outils,
  * puis renvoie la réponse et les livres recommandés.
  *
- * Garde-fou : une réponse donnée sans consulter le catalogue (aucun outil appelé)
- * n'est jamais affichée, car elle pourrait contenir des livres inventés.
+ * Fiabilité :
+ * - recherche préalable : si la question cite un auteur, une catégorie ou un éditeur,
+ *   le code cherche lui-même les livres et les donne au modèle (principe du RAG) ;
+ * - une réponse donnée sans consulter le catalogue n'est jamais affichée ;
+ * - les titres légèrement déformés par le modèle sont remplacés par les vrais titres.
  */
 final class RecommendationAgent
 {
@@ -42,6 +46,7 @@ final class RecommendationAgent
         #[Autowire(service: 'ai.agent.recommandation')]
         private AgentInterface $agent,
         private CollecteurRecommandations $collecteur,
+        private RecherchePrealable $recherchePrealable,
     ) {
     }
 
@@ -61,23 +66,46 @@ final class RecommendationAgent
         set_time_limit(300);
         ini_set('default_socket_timeout', '300');
 
-        // 1er essai : question normale
-        $reponse = $this->appeler($question, $historique);
+        $this->collecteur->vider();
 
-        // 2e essai : le modèle n'a appelé aucun outil, on insiste
+        // Recherche préalable : auteur, catégorie ou éditeur cité dans la question
+        $resultats = $this->recherchePrealable->rechercher($question);
+        $questionEnrichie = $resultats === null
+            ? $question
+            : $question . $this->contexteCatalogue($resultats);
+
+        // 1er essai
+        $reponse = $this->appeler($questionEnrichie, $historique);
+
+        // 2e essai : aucun outil appelé et pas de recherche préalable, on insiste
         if ($this->collecteur->nombreAppels() === 0) {
-            $reponse = $this->appeler($question . self::CONSIGNE_OUTILS, $historique);
+            $reponse = $this->appeler($questionEnrichie . self::CONSIGNE_OUTILS, $historique);
         }
 
-        // Toujours aucun outil : on n'affiche pas une réponse non vérifiée
+        // Toujours aucune consultation du catalogue : on n'affiche pas une réponse non vérifiée
         if ($this->collecteur->nombreAppels() === 0) {
             return ['reponse' => self::REPONSE_SANS_CATALOGUE, 'livres' => []];
         }
 
-        return [
-            'reponse' => $reponse,
-            'livres' => $this->collecteur->livresCites($reponse),
-        ];
+        // Correction des titres déformés + livres cités pour les cartes
+        return $this->collecteur->analyserReponse($reponse);
+    }
+
+    /**
+     * Texte ajouté à la question : les livres trouvés par la recherche préalable.
+     */
+    private function contexteCatalogue(array $resultats): string
+    {
+        $champs = array_flip(['titre', 'auteurs', 'categorie', 'editeur', 'annee', 'statut']);
+        $livres = array_map(
+            fn (array $livre) => array_intersect_key($livre, $champs),
+            $resultats['livres']
+        );
+
+        return "\n\n[Résultats du catalogue pour cette question : " . $resultats['nombre'] . " livre(s) "
+            . json_encode($livres, JSON_UNESCAPED_UNICODE) . "]\n"
+            . "Réponds uniquement à partir de ces livres, en recopiant leurs titres exactement entre guillemets. "
+            . "S'il n'y a aucun livre, dis-le honnêtement.";
     }
 
     /**
@@ -93,8 +121,6 @@ final class RecommendationAgent
                 : Message::ofAssistant($message['content']);
         }
         $messages[] = Message::ofUser($question);
-
-        $this->collecteur->vider();
 
         // La température est passée ici (et non dans ai.yaml) à cause du pont Ollama
         $reponse = $this->agent->call(new MessageBag(...$messages), [

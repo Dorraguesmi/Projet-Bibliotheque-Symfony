@@ -10,7 +10,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 
 #[AsTool(
     'lister_catalogue',
-    "Liste les catégories (avec leur nombre de livres), les auteurs et les éditeurs du catalogue. À utiliser quand la demande est vague ou pour connaître les catégories existantes."
+    "Liste les NOMS des catégories (avec leur nombre de livres), des auteurs et des éditeurs. Ne renvoie AUCUN livre ni aucun titre : pour trouver les livres d'un auteur, d'une catégorie ou d'un éditeur, utiliser rechercher_livres."
 )]
 final class ListCatalogueTool
 {
@@ -45,9 +45,9 @@ final class ListCatalogueTool
         }
 
         return [
-            'categories' => $categories,
-            'auteurs' => $auteurs,
-            'editeurs' => $editeurs,
+            'noms_des_categories' => $categories,
+            'noms_des_auteurs' => $auteurs,
+            'noms_des_editeurs' => $editeurs,
         ];
     }
 }

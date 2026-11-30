@@ -12,6 +12,9 @@ use App\Entity\Livre;
  */
 final class CollecteurRecommandations
 {
+    // Ressemblance minimale (en %) pour considérer qu'un titre cité correspond à un vrai titre
+    private const SEUIL_SIMILARITE = 80;
+
     /** @var array<int, array<string, mixed>> fiches indexées par id du livre */
     private array $fiches = [];
 
@@ -65,20 +68,70 @@ final class CollecteurRecommandations
     }
 
     /**
-     * Livres dont le titre apparaît dans la réponse de l'IA.
-     * Si l'IA a reformulé les titres, on garde les 3 premiers livres trouvés.
+     * Analyse la réponse de l'IA :
+     * 1. corrige les titres légèrement déformés (ex : « sérénité » au lieu de « sécurité ») ;
+     * 2. renvoie les livres cités, dans l'ordre où ils apparaissent dans la réponse.
+     *
+     * @return array{reponse: string, livres: array}
      */
-    public function livresCites(string $reponse, int $max = 6): array
+    public function analyserReponse(string $reponse, int $max = 6): array
     {
-        $cites = array_filter(
-            $this->fiches,
-            fn (array $fiche) => mb_stripos($reponse, $fiche['titre']) !== false
-        );
+        // 1. Titres écrits entre guillemets : " ", « » ou “ ”
+        preg_match_all('/["«“]\s*([^"»”]{5,150}?)\s*["»”]/u', $reponse, $correspondances);
 
-        if ($cites === []) {
-            $cites = array_slice($this->fiches, 0, 3, true);
+        foreach (array_unique($correspondances[1]) as $titreCite) {
+            $fiche = $this->ficheLaPlusProche($titreCite);
+
+            // Titre reconnu mais déformé : on le remplace par le vrai titre
+            if ($fiche !== null && $titreCite !== $fiche['titre']) {
+                $reponse = str_replace($titreCite, $fiche['titre'], $reponse);
+            }
         }
 
-        return array_values(array_slice($cites, 0, $max, true));
+        // 2. Livres dont le titre (corrigé) apparaît dans la réponse, avec leur position
+        $positions = [];
+        foreach ($this->fiches as $id => $fiche) {
+            $position = mb_stripos($reponse, $fiche['titre']);
+            if ($position !== false) {
+                $positions[$id] = $position;
+            }
+        }
+        asort($positions);
+
+        $livres = [];
+        foreach (array_keys($positions) as $id) {
+            $livres[] = $this->fiches[$id];
+        }
+
+        // 3. Aucun titre reconnu : on garde les 3 premiers livres trouvés par les outils
+        if ($livres === []) {
+            $livres = array_values(array_slice($this->fiches, 0, 3, true));
+        }
+
+        return [
+            'reponse' => $reponse,
+            'livres' => array_slice($livres, 0, $max),
+        ];
+    }
+
+    /**
+     * Fiche dont le titre ressemble le plus au texte donné,
+     * ou null si aucune ne dépasse le seuil de ressemblance.
+     */
+    private function ficheLaPlusProche(string $texte): ?array
+    {
+        $meilleureFiche = null;
+        $meilleurScore = 0.0;
+
+        foreach ($this->fiches as $fiche) {
+            similar_text(mb_strtolower($texte), mb_strtolower($fiche['titre']), $pourcentage);
+
+            if ($pourcentage > $meilleurScore) {
+                $meilleurScore = $pourcentage;
+                $meilleureFiche = $fiche;
+            }
+        }
+
+        return $meilleurScore >= self::SEUIL_SIMILARITE ? $meilleureFiche : null;
     }
 }
