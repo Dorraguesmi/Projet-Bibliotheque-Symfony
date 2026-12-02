@@ -8,6 +8,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class AuteurType extends AbstractType
 {
@@ -17,10 +19,18 @@ class AuteurType extends AbstractType
             ->add('prenom', TextType::class, [
                 'label' => 'Prénom',
                 'attr' => ['placeholder' => 'Ex : Fabien'],
+                'constraints' => [
+                    new NotBlank(message: 'Le prénom est obligatoire.'),
+                    new Length(max: 255, maxMessage: 'Le prénom ne peut pas dépasser {{ limit }} caractères.'),
+                ],
             ])
             ->add('nom', TextType::class, [
                 'label' => 'Nom',
                 'attr' => ['placeholder' => 'Ex : Potencier'],
+                'constraints' => [
+                    new NotBlank(message: 'Le nom est obligatoire.'),
+                    new Length(max: 255, maxMessage: 'Le nom ne peut pas dépasser {{ limit }} caractères.'),
+                ],
             ])
             ->add('biographie', TextareaType::class, [
                 'label' => 'Biographie',

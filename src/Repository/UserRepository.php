@@ -33,28 +33,21 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->flush();
     }
 
-//    /**
-//     * @return User[] Returns an array of User objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('u')
-//            ->andWhere('u.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('u.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    /**
+     * Recherche les utilisateurs par nom ou e-mail.
+     *
+     * @return User[]
+     */
+    public function rechercher(?string $motCle = null): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->orderBy('u.nom', 'ASC');
 
-//    public function findOneBySomeField($value): ?User
-//    {
-//        return $this->createQueryBuilder('u')
-//            ->andWhere('u.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+        if ($motCle !== null && trim($motCle) !== '') {
+            $qb->andWhere('u.nom LIKE :mot OR u.email LIKE :mot')
+                ->setParameter('mot', '%' . trim($motCle) . '%');
+        }
+
+        return $qb->getQuery()->getResult();
+    }
 }

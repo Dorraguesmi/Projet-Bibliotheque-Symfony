@@ -18,3 +18,11 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> local databases ###
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+/dump.sql
+###< local databases ###

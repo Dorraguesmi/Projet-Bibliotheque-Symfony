@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Emprunts{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Circulation',
+        title: 'Emprunts',
+        subtitle: emprunts|length ~ ' emprunt(s) affiché(s)',
+        actions: '<a href="' ~ path('admin_emprunt_new') ~ '" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Nouvel emprunt</a>'
+               ~ '<a href="' ~ path('admin_emprunt_retours') ~ '" class="btn btn-light"><i class="fas fa-circle-check me-1"></i> Retours</a>'
+               ~ '<a href="' ~ path('admin_emprunt_non_retournes') ~ '" class="btn btn-light"><i class="fas fa-clock-rotate-left me-1"></i> Non retournés</a>'
+    }) }}
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% set filtres = {
+            'tous': 'Tous',
+            'en_cours': 'En cours',
+            'retard': 'En retard',
+            'retournes': 'Retournés'
+        } %}
+        {% for cle, libelle in filtres %}
+            <a href="{{ path('admin_emprunt_index', {filtre: cle}) }}"
+               class="btn btn-sm {{ filtre == cle ? 'btn-primary' : 'btn-light' }}">{{ libelle }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Étudiant</th>
+                        <th>Emprunt</th>
+                        <th>Retour prévu</th>
+                        <th>Retour effectif</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for emprunt in emprunts %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="book-spine"><i class="fas fa-book"></i></div>
+                                <a href="{{ path('admin_emprunt_show', {id: emprunt.id}) }}" class="cell-title text-decoration-none">
+                                    {{ emprunt.livre ? emprunt.livre.titre : '—' }}
+                                </a>
+                            </div>
+                        </td>
+                        <td>{{ emprunt.user ? emprunt.user.nom : '—' }}</td>
+                        <td class="text-nowrap">{{ emprunt.dateEmprunt ? emprunt.dateEmprunt|date('d/m/Y') : '—' }}</td>
+                        <td class="text-nowrap">{{ emprunt.dateRetourPrevue ? emprunt.dateRetourPrevue|date('d/m/Y') : '—' }}</td>
+                        <td class="text-nowrap">{{ emprunt.dateRetour ? emprunt.dateRetour|date('d/m/Y H:i') : '—' }}</td>
+                        <td>
+                            {% if emprunt.retourne %}
+                                <span class="chip chip-success">Retourné</span>
+                            {% elseif emprunt.enRetard %}
+                                <span class="chip chip-warning">En retard</span>
+                            {% else %}
+                                <span class="chip chip-accent">En cours</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('admin_emprunt_show', {id: emprunt.id}) }}" class="btn btn-light btn-icon" title="Voir"><i class="far fa-eye"></i></a>
+                            {% if not emprunt.retourne %}
+                                <form method="post" action="{{ path('admin_emprunt_retour', {id: emprunt.id}) }}" class="d-inline" onsubmit="return confirm('Enregistrer le retour de ce livre ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('retour' ~ emprunt.id) }}">
+                                    <input type="hidden" name="from" value="index">
+                                    <button class="btn btn-sm btn-outline-primary" title="Enregistrer le retour">
+                                        <i class="fas fa-rotate-left me-1"></i>Retour
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-arrow-right-arrow-left d-block"></i>
+                                Aucun emprunt pour ce filtre.
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

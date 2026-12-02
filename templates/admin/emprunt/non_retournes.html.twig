@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Livres non retournés{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Circulation',
+        title: 'Livres non retournés',
+        subtitle: emprunts|length ~ ' emprunt(s) en cours (dateRetour vide)',
+        actions: '<a href="' ~ path('admin_emprunt_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Tous les emprunts</a>'
+               ~ '<a href="' ~ path('admin_emprunt_retours') ~ '" class="btn btn-light"><i class="fas fa-circle-check me-1"></i> Retours</a>'
+    }) }}
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Étudiant</th>
+                        <th>Date d'emprunt</th>
+                        <th>Retour prévu</th>
+                        <th>Retard</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for emprunt in emprunts %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="book-spine"><i class="fas fa-book"></i></div>
+                                <a href="{{ path('admin_emprunt_show', {id: emprunt.id}) }}" class="cell-title text-decoration-none">
+                                    {{ emprunt.livre ? emprunt.livre.titre : '—' }}
+                                </a>
+                            </div>
+                        </td>
+                        <td>{{ emprunt.user ? emprunt.user.nom : '—' }}</td>
+                        <td class="text-nowrap">{{ emprunt.dateEmprunt ? emprunt.dateEmprunt|date('d/m/Y') : '—' }}</td>
+                        <td class="text-nowrap">{{ emprunt.dateRetourPrevue ? emprunt.dateRetourPrevue|date('d/m/Y') : '—' }}</td>
+                        <td>
+                            {% if emprunt.enRetard %}
+                                <span class="chip chip-warning">En retard</span>
+                            {% else %}
+                                <span class="chip chip-success">Dans les délais</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('admin_emprunt_show', {id: emprunt.id}) }}" class="btn btn-light btn-icon" title="Voir"><i class="far fa-eye"></i></a>
+                            <form method="post" action="{{ path('admin_emprunt_retour', {id: emprunt.id}) }}" class="d-inline" onsubmit="return confirm('Enregistrer le retour de ce livre ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('retour' ~ emprunt.id) }}">
+                                <input type="hidden" name="from" value="non_retournes">
+                                <button class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-rotate-left me-1"></i>Enregistrer le retour
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="fas fa-circle-check d-block"></i>
+                                Tous les livres ont été retournés.
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
