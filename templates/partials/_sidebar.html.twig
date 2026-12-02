@@ -42,6 +42,14 @@
                     {{ nav.link('app_editeur_index', 'Éditeurs', 'fa-building', route starts with 'app_editeur', 'amber') }}
                     {{ nav.link('app_categorie_index', 'Catégories', 'fa-layer-group', route starts with 'app_categorie', 'teal') }}
                 </ul>
+
+                <div class="nav-section">Circulation</div>
+                <ul class="nav flex-column">
+                    {{ nav.link('admin_emprunt_index', 'Emprunts', 'fa-arrow-right-arrow-left', route in ['admin_emprunt_index', 'admin_emprunt_new', 'admin_emprunt_show'], 'rose') }}
+                    {{ nav.link('admin_emprunt_retours', 'Retours', 'fa-circle-check', route == 'admin_emprunt_retours', 'green') }}
+                    {{ nav.link('admin_emprunt_non_retournes', 'Non retournés', 'fa-clock-rotate-left', route == 'admin_emprunt_non_retournes', 'amber') }}
+                    {{ nav.link('admin_user_index', 'Utilisateurs', 'fa-users', route starts with 'admin_user', 'indigo') }}
+                </ul>
             {% endif %}
 
             {# ---------- Menu ÉTUDIANT ---------- #}

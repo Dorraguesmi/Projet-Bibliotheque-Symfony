@@ -4,7 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Livre;
 use App\Form\LivreType;
+use App\Repository\EmpruntRepository;
 use App\Repository\LivreRepository;
+use App\Repository\ReservationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +35,8 @@ final class LivreController extends AbstractController
             $entityManager->persist($livre);
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf('Le livre « %s » a été ajouté au catalogue.', $livre->getTitre()));
+
             return $this->redirectToRoute('app_livre_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -59,6 +63,8 @@ final class LivreController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf('Le livre « %s » a été mis à jour.', $livre->getTitre()));
+
             return $this->redirectToRoute('app_livre_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -69,12 +75,38 @@ final class LivreController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_livre_delete', methods: ['POST'])]
-    public function delete(Request $request, Livre $livre, EntityManagerInterface $entityManager): Response
-    {
-        if ($this->isCsrfTokenValid('delete'.$livre->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($livre);
-            $entityManager->flush();
+    public function delete(
+        Request $request,
+        Livre $livre,
+        EntityManagerInterface $entityManager,
+        ReservationRepository $reservationRepository,
+        EmpruntRepository $empruntRepository
+    ): Response {
+        if (!$this->isCsrfTokenValid('delete'.$livre->getId(), $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide, la suppression a été annulée.');
+
+            return $this->redirectToRoute('app_livre_index', [], Response::HTTP_SEE_OTHER);
         }
+
+        $nbReservations = $reservationRepository->count(['livre' => $livre]);
+        $nbEmprunts = $empruntRepository->count(['livre' => $livre]);
+
+        if ($nbReservations > 0 || $nbEmprunts > 0) {
+            $this->addFlash('danger', sprintf(
+                'Impossible de supprimer le livre « %s » : il est lié à %d réservation(s) et %d emprunt(s).',
+                $livre->getTitre(),
+                $nbReservations,
+                $nbEmprunts
+            ));
+
+            return $this->redirectToRoute('app_livre_show', ['id' => $livre->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $titre = $livre->getTitre();
+        $entityManager->remove($livre);
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('Le livre « %s » a été supprimé.', $titre));
 
         return $this->redirectToRoute('app_livre_index', [], Response::HTTP_SEE_OTHER);
     }

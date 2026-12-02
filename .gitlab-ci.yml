@@ -1,0 +1,44 @@
+stages:
+  - test
+
+variables:
+  APP_ENV: test
+  APP_DEBUG: "0"
+  APP_SECRET: "ci-only-secret-change-me"
+  DATABASE_URL: "mysql://app:app@mysql:3306/app?serverVersion=8.4.7&charset=utf8mb4"
+  MYSQL_DATABASE: app_test
+  MYSQL_USER: app
+  MYSQL_PASSWORD: app
+  MYSQL_ROOT_PASSWORD: root
+  COMPOSER_ALLOW_SUPERUSER: "1"
+
+test:
+  stage: test
+  image: php:8.3-cli-bookworm
+  interruptible: true
+  services:
+    - name: mysql:8.4
+      alias: mysql
+      command:
+        - "--character-set-server=utf8mb4"
+        - "--collation-server=utf8mb4_unicode_ci"
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends git unzip libicu-dev libzip-dev libonig-dev default-mysql-client
+    - docker-php-ext-install -j"$(nproc)" intl pdo_mysql pdo_sqlite zip mbstring
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - until mysqladmin ping -h mysql -u root -proot --silent; do echo "En attente de MySQL..."; sleep 2; done
+    - composer install --no-interaction --prefer-dist
+    - php bin/console doctrine:database:create --if-not-exists --no-interaction
+    - php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+    - php bin/console doctrine:fixtures:load --no-interaction
+  script:
+    - composer validate --no-check-publish
+    - composer audit
+    - composer check-platform-reqs
+    - php bin/console lint:container
+    - php bin/console lint:yaml config .gitlab-ci.yml
+    - php bin/console lint:twig templates
+    - php bin/console doctrine:schema:validate
+    - php bin/console doctrine:migrations:status
+    - php vendor/bin/phpunit --configuration phpunit.dist.xml

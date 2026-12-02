@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel emprunt{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Circulation',
+        title: 'Enregistrer un emprunt',
+        subtitle: 'Un emprunt est possible uniquement à partir d\'une réservation en attente.',
+        actions: '<a href="' ~ path('admin_emprunt_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour aux emprunts</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                {{ form_start(form) }}
+                    <div class="card-body p-4">
+                        {% if reservationsEnAttente == 0 %}
+                            <div class="alert alert-warning d-flex align-items-center gap-2">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <span>Impossible d'enregistrer un emprunt : aucune réservation en attente n'existe pour le moment.</span>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info d-flex align-items-center gap-2">
+                                <i class="fas fa-circle-info"></i>
+                                <span>{{ reservationsEnAttente }} réservation(s) en attente. Seules celles-ci sont proposées ci-dessous.</span>
+                            </div>
+                        {% endif %}
+
+                        {{ form_row(form.reservation) }}
+                    </div>
+                    <div class="card-footer bg-transparent d-flex justify-content-end gap-2 p-3">
+                        <a href="{{ path('admin_emprunt_index') }}" class="btn btn-light">Annuler</a>
+                        <button class="btn btn-primary" {{ reservationsEnAttente == 0 ? 'disabled' : '' }}>
+                            <i class="fas fa-check me-1"></i>Enregistrer l'emprunt
+                        </button>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-circle-info me-2"></i>Règle métier</div>
+                <div class="card-body p-4">
+                    <ul class="list-unstyled d-flex flex-column gap-3 mb-0 small text-body-secondary">
+                        <li><i class="fas fa-check text-success me-2"></i>La réservation doit être au statut <strong>EN_ATTENTE</strong>.</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Le livre et l'étudiant sont récupérés depuis la réservation.</li>
+                        <li><i class="fas fa-check text-success me-2"></i>La réservation passe à <strong>CONVERTIE</strong> dans la même transaction.</li>
+                        <li><i class="fas fa-xmark text-danger me-2"></i>Aucun emprunt n'est possible sans réservation valide.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

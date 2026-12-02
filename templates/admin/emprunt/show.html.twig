@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Emprunt #{{ emprunt.id }}{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Emprunt #' ~ emprunt.id,
+        title: emprunt.livre ? emprunt.livre.titre : 'Emprunt',
+        subtitle: emprunt.user ? emprunt.user.nom : '—',
+        actions: '<a href="' ~ path('admin_emprunt_index') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Retour</a>'
+    }) }}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <dl class="row detail-list">
+                        <div class="col-sm-6"><dt>Livre</dt><dd>{{ emprunt.livre ? emprunt.livre.titre : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Étudiant</dt><dd>{{ emprunt.user ? emprunt.user.nom : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Date d'emprunt</dt><dd>{{ emprunt.dateEmprunt ? emprunt.dateEmprunt|date('d/m/Y H:i') : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Retour prévu</dt><dd>{{ emprunt.dateRetourPrevue ? emprunt.dateRetourPrevue|date('d/m/Y') : '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Retour effectif</dt><dd>{{ emprunt.dateRetour ? emprunt.dateRetour|date('d/m/Y H:i') : 'Non retourné' }}</dd></div>
+                        <div class="col-sm-6"><dt>Statut</dt><dd>
+                            {% if emprunt.retourne %}
+                                <span class="chip chip-success">Retourné</span>
+                            {% elseif emprunt.enRetard %}
+                                <span class="chip chip-warning">En retard</span>
+                            {% else %}
+                                <span class="chip chip-accent">En cours</span>
+                            {% endif %}
+                        </dd></div>
+                        <div class="col-sm-6"><dt>Réservation d'origine</dt>
+                            <dd>{{ emprunt.reservation ? '#' ~ emprunt.reservation.id : '—' }}</dd>
+                        </div>
+                        <div class="col-sm-6"><dt>Date de réservation</dt>
+                            <dd>{{ emprunt.reservation and emprunt.reservation.dateReservation ? emprunt.reservation.dateReservation|date('d/m/Y H:i') : '—' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+                {% if not emprunt.retourne %}
+                    <div class="card-footer bg-transparent d-flex justify-content-end p-3">
+                        <form method="post" action="{{ path('admin_emprunt_retour', {id: emprunt.id}) }}" onsubmit="return confirm('Enregistrer le retour de ce livre ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('retour' ~ emprunt.id) }}">
+                            <input type="hidden" name="from" value="show">
+                            <button class="btn btn-primary"><i class="fas fa-rotate-left me-1"></i>Enregistrer le retour</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-circle-info me-2"></i>Informations</div>
+                <div class="card-body p-4 small text-body-secondary">
+                    <p class="mb-2"><i class="fas fa-bookmark me-2 text-primary"></i>Un emprunt provient toujours d'une réservation convertie.</p>
+                    <p class="mb-2"><i class="fas fa-calendar me-2 text-primary"></i>La durée d'emprunt est de {{ dureeEmprunt }} jours.</p>
+                    <p class="mb-0"><i class="fas fa-rotate-left me-2 text-primary"></i>Le retour renseigne la date de retour effective (dateRetour).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

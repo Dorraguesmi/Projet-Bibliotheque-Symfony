@@ -33,6 +33,8 @@ final class CategorieController extends AbstractController
             $entityManager->persist($categorie);
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf('La catégorie « %s » a été créée.', $categorie->getDesignation()));
+
             return $this->redirectToRoute('app_categorie_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -59,6 +61,8 @@ final class CategorieController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf('La catégorie « %s » a été mise à jour.', $categorie->getDesignation()));
+
             return $this->redirectToRoute('app_categorie_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -71,10 +75,27 @@ final class CategorieController extends AbstractController
     #[Route('/{id}', name: 'app_categorie_delete', methods: ['POST'])]
     public function delete(Request $request, Categorie $categorie, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$categorie->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($categorie);
-            $entityManager->flush();
+        if (!$this->isCsrfTokenValid('delete'.$categorie->getId(), $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide, la suppression a été annulée.');
+
+            return $this->redirectToRoute('app_categorie_index', [], Response::HTTP_SEE_OTHER);
         }
+
+        if ($categorie->getLivres()->count() > 0) {
+            $this->addFlash('danger', sprintf(
+                'Impossible de supprimer la catégorie « %s » : %d livre(s) y sont associés.',
+                $categorie->getDesignation(),
+                $categorie->getLivres()->count()
+            ));
+
+            return $this->redirectToRoute('app_categorie_show', ['id' => $categorie->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $designation = $categorie->getDesignation();
+        $entityManager->remove($categorie);
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('La catégorie « %s » a été supprimée.', $designation));
 
         return $this->redirectToRoute('app_categorie_index', [], Response::HTTP_SEE_OTHER);
     }

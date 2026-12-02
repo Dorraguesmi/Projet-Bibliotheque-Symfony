@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs{% endblock %}
+
+{% block body %}
+    {{ include('partials/_page_header.html.twig', {
+        eyebrow: 'Espace agent',
+        title: 'Utilisateurs',
+        subtitle: users|length ~ ' utilisateur(s)',
+        actions: '<a href="' ~ path('admin_dashboard') ~ '" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i> Tableau de bord</a>'
+    }) }}
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <form method="get" action="{{ path('admin_user_index') }}" class="row g-2 align-items-center">
+                <div class="col-md-8 col-lg-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-magnifying-glass"></i></span>
+                        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Rechercher par nom ou e-mail…">
+                    </div>
+                </div>
+                <div class="col-auto d-flex gap-2">
+                    <button class="btn btn-primary"><i class="fas fa-magnifying-glass me-1"></i>Rechercher</button>
+                    {% if q %}
+                        <a href="{{ path('admin_user_index') }}" class="btn btn-light" title="Réinitialiser"><i class="fas fa-xmark"></i></a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>E-mail</th>
+                        <th>Rôle</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="avatar">{{ user.nom|default('?')|slice(0, 1)|upper }}</div>
+                                <a href="{{ path('admin_user_show', {id: user.id}) }}" class="cell-title text-decoration-none">{{ user.nom }}</a>
+                            </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if 'ROLE_AGENT' in user.roles %}
+                                <span class="chip chip-accent"><i class="fas fa-user-tie"></i>Agent</span>
+                            {% elseif 'ROLE_ETUDIANT' in user.roles %}
+                                <span class="chip"><i class="fas fa-graduation-cap"></i>Étudiant</span>
+                            {% else %}
+                                <span class="chip">{{ user.roles|join(', ') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('admin_user_show', {id: user.id}) }}" class="btn btn-light btn-icon" title="Détails"><i class="far fa-eye"></i></a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="fas fa-users d-block"></i>
+                                Aucun utilisateur ne correspond à la recherche.
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

@@ -16,28 +16,76 @@ class EmpruntRepository extends ServiceEntityRepository
         parent::__construct($registry, Emprunt::class);
     }
 
-//    /**
-//     * @return Emprunt[] Returns an array of Emprunt objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('e')
-//            ->andWhere('e.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('e.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    /**
+     * Emprunts dont le livre n'a pas encore été rendu (dateRetour NULL).
+     *
+     * @return Emprunt[]
+     */
+    public function findEnCours(): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.dateRetour IS NULL')
+            ->orderBy('e.dateEmprunt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 
-//    public function findOneBySomeField($value): ?Emprunt
-//    {
-//        return $this->createQueryBuilder('e')
-//            ->andWhere('e.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    /**
+     * Emprunts dont le livre a été rendu (dateRetour renseignée).
+     *
+     * @return Emprunt[]
+     */
+    public function findRetournes(): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.dateRetour IS NOT NULL')
+            ->orderBy('e.dateRetour', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Emprunts en cours dont la date de retour prévue est dépassée.
+     *
+     * @return Emprunt[]
+     */
+    public function findEnRetard(): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.dateRetour IS NULL')
+            ->andWhere('e.dateRetourPrevue < :maintenant')
+            ->setParameter('maintenant', new \DateTimeImmutable())
+            ->orderBy('e.dateRetourPrevue', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countEnCours(): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.dateRetour IS NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countRetournes(): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.dateRetour IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countEnRetard(): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.dateRetour IS NULL')
+            ->andWhere('e.dateRetourPrevue < :maintenant')
+            ->setParameter('maintenant', new \DateTimeImmutable())
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

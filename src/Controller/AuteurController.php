@@ -33,6 +33,8 @@ final class AuteurController extends AbstractController
             $entityManager->persist($auteur);
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf("L'auteur « %s %s » a été créé.", $auteur->getPrenom(), $auteur->getNom()));
+
             return $this->redirectToRoute('app_auteur_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -59,6 +61,8 @@ final class AuteurController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', sprintf("L'auteur « %s %s » a été mis à jour.", $auteur->getPrenom(), $auteur->getNom()));
+
             return $this->redirectToRoute('app_auteur_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -71,10 +75,28 @@ final class AuteurController extends AbstractController
     #[Route('/{id}', name: 'app_auteur_delete', methods: ['POST'])]
     public function delete(Request $request, Auteur $auteur, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$auteur->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($auteur);
-            $entityManager->flush();
+        if (!$this->isCsrfTokenValid('delete'.$auteur->getId(), $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide, la suppression a été annulée.');
+
+            return $this->redirectToRoute('app_auteur_index', [], Response::HTTP_SEE_OTHER);
         }
+
+        if ($auteur->getLivres()->count() > 0) {
+            $this->addFlash('danger', sprintf(
+                'Impossible de supprimer l\'auteur « %s %s » : %d livre(s) lui sont associés.',
+                $auteur->getPrenom(),
+                $auteur->getNom(),
+                $auteur->getLivres()->count()
+            ));
+
+            return $this->redirectToRoute('app_auteur_show', ['id' => $auteur->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $nomComplet = $auteur->getPrenom() . ' ' . $auteur->getNom();
+        $entityManager->remove($auteur);
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf("L'auteur « %s » a été supprimé.", $nomComplet));
 
         return $this->redirectToRoute('app_auteur_index', [], Response::HTTP_SEE_OTHER);
     }
